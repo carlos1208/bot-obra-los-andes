@@ -1,6 +1,6 @@
 // Preguntas libres por privado (Carlos y su hermano). Lee en este momento solo las pestañas que la pregunta
 // necesita y le pasa a Gemini esos datos para redactar la respuesta, que termina con «Dato de la hoja, hh:mm».
-// Respeta hermano_ve_dinero: pagos, valores de hitos y presupuesto solo los ve Carlos en su privado.
+// Respeta hermano_ve_dinero: pagos y presupuesto solo los ve Carlos en su privado.
 
 import { answerQuestion, type PrivateMessage, type Topic } from "../../_shared/extractors.ts";
 import { bogotaTime, cellDate, escapeHtml, formatPesos, shortDate, todayISO } from "../../_shared/format.ts";
@@ -12,6 +12,7 @@ import {
   pettyCashBalance,
   readConfig,
   readTasks,
+  residentPaid,
   type Row,
   tasksForWeek,
   weekRange,
@@ -116,11 +117,15 @@ function sheetData(topics: Topic[], sheet: Record<string, Row[]>, cfg: Config, m
   }
   if (has("objetivos")) tables.push(table("Objetivos", sheet.Objetivos));
   if (has("esperado")) tables.push(table("Esperado", sheet.Esperado));
-  if (has("hitos") || has("pagos")) tables.push(table("Hitos", sheet.Hitos, money ? undefined : MILESTONE_MONEY));
+  if (has("hitos") || has("pagos")) {
+    facts.push("Los hitos son control de avance: no tienen pago. El albañil cobra por semana.");
+    tables.push(table("Hitos", sheet.Hitos, money ? undefined : MILESTONE_MONEY));
+  }
   if (has("pagos")) {
     facts.push(
-      `Pagado al albañil: ${formatPesos(masonPaid(sheet.Pagos))} de ${formatPesos(cfg.total_albanil)} ` +
-        `(reserva para extras: ${formatPesos(cfg.reserva_albanil)}).`,
+      `Pagado al albañil en total: ${formatPesos(masonPaid(sheet.Pagos))} (cobra por semana, sin total fijo).`,
+      `Pagado al residente de obra en total: ${formatPesos(residentPaid(sheet.Pagos))} (salario semanal, ` +
+        "fuera de los 12 M).",
     );
     tables.push(table("Pagos", sheet.Pagos));
   }

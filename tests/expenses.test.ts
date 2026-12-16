@@ -57,7 +57,7 @@ Deno.test("factura con caja menor: vista previa, guardar, Drive y saldo", async 
   assertStringIncludes(preview, "Pago: elige abajo");
   // Los capítulos salen de Presupuesto.
   const schema = gemini.calls.at(-1)!.body.generationConfig.responseFormat.text.schema;
-  assertEquals(schema.properties.chapter.enum.length, 14);
+  assertEquals(schema.properties.chapter.enum.length, 12);
   assertEquals(rowsOf("Gastos").length, 4); // nada escrito todavía
 
   await processUpdate(tapExpenses(BROTHER, "gas:p:caja"));
@@ -133,14 +133,14 @@ Deno.test("PDF por privado: faltan datos, se corrigen y se guarda", async () => 
 
   await processUpdate(tap(CARLOS, "gas:c"));
   await processUpdate(tap(CARLOS, "gas:f:chapter"));
-  assert(buttons().includes("Reserva para extras del albañil|gas:cap:1"));
+  assert(buttons().includes("Saldo del mueble de cocina|gas:cap:1"));
   await processUpdate(tap(CARLOS, "gas:cap:1"));
-  assertStringIncludes(lastText(), "Capítulo: Reserva para extras del albañil");
+  assertStringIncludes(lastText(), "Capítulo: Saldo del mueble de cocina");
 
   await processUpdate(tap(CARLOS, "gas:ok"));
   const row = lastExpense();
   assertEquals([row.fecha, row.valor, row.medio_pago, row.registrado_por], ["2026-10-27", 45000, "Carlos", "Carlos"]);
-  assertEquals(row.capitulo, "Reserva para extras del albañil");
+  assertEquals(row.capitulo, "Saldo del mueble de cocina");
   const file = drive.find((f) => f.name === "2026-10-27 Ferretería El Maestro sin número - 45.000.pdf")!;
   assertEquals(file.mimeType, "application/pdf");
 });

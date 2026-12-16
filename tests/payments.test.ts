@@ -1,6 +1,6 @@
-// Fase 5 de punta a punta: pago (sin ligarlo a un hito) con su control, reposición de caja menor con arqueo,
+// Fase 5 de punta a punta: pago (sin ligarlo a un hito), salario del residente fuera de los 12 M, reposición de caja menor con arqueo,
 // «Marcar H# cumplido», /pago y preguntas (una del hermano negada por hermano_ve_dinero).
-import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1.0.19";
+import { assert, assertEquals, assertFalse, assertStringIncludes } from "jsr:@std/assert@1.0.19";
 import {
   BROTHER,
   buttons,
@@ -34,7 +34,7 @@ const read = (over: Record<string, unknown> = {}) => ({
   amount: 700000,
   method: "Nequi",
   date: "2026-10-31",
-  chapter: "Albañil (saldo de los 5 hitos)",
+  chapter: "Albañil (jornal semanal)",
   topics: [],
   money: false,
   ...over,
@@ -51,7 +51,7 @@ Deno.test("pago de 700.000 al albañil: vista previa sin hito, Pagos y Hitos sin
   // Gemini recibe la lista de a quién se paga, y nada de hitos.
   const call = gemini.calls.at(-1)!.body;
   const parts = call.contents[0].parts.map((p: { text?: string }) => p.text ?? "").join("\n");
-  assertStringIncludes(parts, "A quién se paga: Albañil, Carpintero");
+  assertStringIncludes(parts, "A quién se paga: Albañil, Residente de obra, Carpintero");
   assert(!parts.includes("Cocina abierta"));
   assertEquals(call.generationConfig.responseFormat.text.schema.properties.milestone, undefined);
 
@@ -59,7 +59,7 @@ Deno.test("pago de 700.000 al albañil: vista previa sin hito, Pagos y Hitos sin
   assertStringIncludes(
     preview,
     "<b>Pago</b>\nA quién: Albañil\nConcepto: Hito H1\nValor: $700.000\nMedio: Nequi\nFecha: sáb 31 oct\n" +
-      "Capítulo: Albañil (saldo de los 5 hitos)\nCuenta en los 12 M: sí",
+      "Capítulo: Albañil (jornal semanal)\nCuenta en los 12 M: sí",
   );
   assert(!preview.includes("⚠️"));
   assertEquals(buttons(), ["Sí, guardar|pag:ok", "Corregir campo|pag:c", "Cancelar|pag:x"]);
@@ -75,30 +75,75 @@ Deno.test("pago de 700.000 al albañil: vista previa sin hito, Pagos y Hitos sin
   assertEquals(JSON.stringify(rowsOf("Hitos")), hitos);
   assertEquals(
     lastText(),
-    "Guardé $700.000 a Albañil.\nAl albañil se le ha pagado $900.000 de $4.500.000.\n" +
+    "Guardé $700.000 a Albañil.\nAl albañil se le ha pagado $900.000 en total.\n" +
       "Disponible de los 12 M: $11.300.000.",
   );
   assertEquals((tables.sesiones ?? []).length, 0);
 });
 
-Deno.test("control: lo pagado al albañil por encima del total más la reserva", async () => {
+Deno.test("albañil sin total: un pago grande no avisa nada", async () => {
   await resetSheet();
   clearSent();
   gemini.replies.push(read({ concept: "Pago al albañil", amount: 4_900_000 }));
   await processUpdate(message(CARLOS, { text: "le pagué 4,9 M al albañil" }));
-  assertStringIncludes(
-    lastText(),
-    "⚠️ Con este pago, al albañil se le habrán pagado $5.100.000: pasa de $5.000.000 (total $4.500.000 + reserva $500.000).",
-  );
-  // Corregir el valor quita los avisos.
+  assert(!lastText().includes("⚠️"));
+  // Corregir el valor sigue funcionando.
   await processUpdate(tap(CARLOS, "pag:c"));
   assert(buttons().includes("Valor|pag:f:amount"));
   await processUpdate(tap(CARLOS, "pag:f:amount"));
-  await processUpdate(message(CARLOS, { text: "900 mil" }));
-  assert(!lastText().includes("⚠️"));
+  await processUpdate(message(CARLOS, { text: "350 mil" }));
+  assertStringIncludes(lastText(), "Valor: $350.000");
   await processUpdate(tap(CARLOS, "pag:x"));
   assertEquals(lastText(), "Cancelado. No guardé nada.");
   assertEquals(rowsOf("Pagos").length, 3);
+});
+
+Deno.test("salario del residente de obra: sin capítulo y fuera de los 12 M", async () => {
+  await resetSheet();
+  clearSent();
+  gemini.replies.push(
+    read({ payee: "Residente de obra", concept: "Semana del 26 al 31 oct", amount: 225000, method: "Nequi" }),
+  );
+  await processUpdate(message(CARLOS, { text: "le pagué 225 mil a mi hermano por la semana" }));
+  const parts = gemini.calls.at(-1)!.body.contents[0].parts.map((p: { text?: string }) => p.text ?? "").join("\n");
+  assertStringIncludes(parts, "A quién se paga: Albañil, Residente de obra, Carpintero");
+  const preview = lastText();
+  assertStringIncludes(
+    preview,
+    "A quién: Residente de obra\nConcepto: Semana del 26 al 31 oct\nValor: $225.000\nMedio: Nequi\n" +
+      "Fecha: sáb 31 oct\nCuenta en los 12 M: no (salario del residente)",
+  );
+  assert(!preview.includes("Capítulo"));
+  // Sin botón de capítulo al corregir.
+  await processUpdate(tap(CARLOS, "pag:c"));
+  assertFalse(buttons().includes("Capítulo|pag:f:chapter"));
+  await processUpdate(tap(CARLOS, "pag:v"));
+
+  await processUpdate(tap(CARLOS, "pag:ok"));
+  const pago = rowsOf("Pagos").at(-1)!;
+  assertEquals([pago.a_quien, pago.capitulo, pago.valor, pago.cuenta_12M], ["Residente de obra", "", 225000, "no"]);
+  assertEquals(
+    lastText(),
+    "Guardé $225.000 a Residente de obra.\n" +
+      "Al residente de obra se le ha pagado $225.000 en total (fuera de los 12 M).\n" +
+      "Disponible de los 12 M: $12.000.000.",
+  );
+});
+
+Deno.test("cambiar a quién a Residente de obra quita el capítulo", async () => {
+  await resetSheet();
+  clearSent();
+  gemini.replies.push(read({ concept: "Semana", amount: 225000 }));
+  await processUpdate(message(CARLOS, { text: "le pagué 225 mil por la semana" }));
+  assertStringIncludes(lastText(), "Capítulo: Albañil (jornal semanal)\nCuenta en los 12 M: sí");
+  await processUpdate(tap(CARLOS, "pag:c"));
+  await processUpdate(tap(CARLOS, "pag:f:payee"));
+  await processUpdate(tap(CARLOS, "pag:p:1"));
+  assertStringIncludes(lastText(), "A quién: Residente de obra");
+  assertStringIncludes(lastText(), "Cuenta en los 12 M: no (salario del residente)");
+  await processUpdate(tap(CARLOS, "pag:ok"));
+  const pago = rowsOf("Pagos").at(-1)!;
+  assertEquals([pago.a_quien, pago.capitulo, pago.cuenta_12M], ["Residente de obra", "", "no"]);
 });
 
 Deno.test("reposición de caja menor: Pagos con cuenta_12M = no y arqueo", async () => {

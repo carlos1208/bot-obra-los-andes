@@ -1,7 +1,5 @@
 clave,valor,nota
 presupuesto_disponible,12000000,Plata disponible hoy; lo ya pagado está fuera
-total_albanil,4500000,
-reserva_albanil,500000,
 fondo_caja_menor,100000,
 tope_compra_caja_menor,100000,
 compra_sin_factura_max,10000,Valor máximo de una compra sin factura
@@ -15,4 +13,4 @@ zona_horaria,America/Bogota,
 hora_objetivos_lunes,07:00,
 hora_aviso_diario,17:00,
 hora_cierre_sabado,17:00,
-hermano_ve_dinero,no,"Si es no, tu hermano no ve pagos, hitos con valores ni presupuesto"
+hermano_ve_dinero,no,"Si es no, tu hermano no ve pagos ni presupuesto"

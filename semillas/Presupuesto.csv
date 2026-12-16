@@ -1,8 +1,7 @@
 capitulo,presupuestado,estado,nota
-Albañil (saldo de los 5 hitos),4300000,Aprobado,4.500.000 menos 200.000 ya entregados
-Reserva para extras del albañil,500000,Aprobada,Solo con aprobación escrita de Carlos
+Albañil (jornal semanal),3600000,Estimado,11 semanas hasta el 8 ene: 6 × 350.000 y 5 con festivo × 300.000
 Saldo del mueble de cocina,1200000,Aprobado,Se paga al instalarlo (12 nov)
-Pulido del piso,2800000,Estimado,≈ 74 m²; por cotizar
+Limpieza y brillado del piso,2800000,Estimado,"≈ 74 m², sin desbaste; por cotizar"
 Drywall,0,Por cotizar,
 Piedra de la barra,0,Por cotizar,
 Carpintería nueva,0,Por cotizar,"Vinera, almacenamiento de barra y 2 muebles de lavamanos"
@@ -11,5 +10,4 @@ Ventana y montaje de divisiones,0,Por cotizar,
 Materiales de obra y pintura,0,Por estimar,Se compra por semana
 Gases del Caribe,0,Por confirmar,
 Triple A y agua provisional,0,Por confirmar,
-Zócalos,1750000,Tentativo,Materiales ≈ 1.140.000 + mano de obra ≈ 600.000
 Pagado antes de los 12 M,0,Fuera de los 12 M,Solo para clasificar lo ya pagado

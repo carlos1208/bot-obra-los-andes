@@ -253,12 +253,14 @@ una reposición de caja menor o una pregunta.
 
 1. **Pago de 700.000 al albañil:** «le pagué 700 mil al albañil por Nequi» (o `/pago` y luego el mensaje).
    - Vista previa: a quién, concepto, valor, medio, fecha, capítulo y «Cuenta en los 12 M: sí».
-   - El pago no se liga a un hito: `Hitos` no se toca al pagar (lo manejas tú). Si dices «por el H1», queda en el
-     concepto.
-   - Control: avisa si lo pagado al albañil pasaría del total más la reserva (`total_albanil` y `reserva_albanil`).
+   - El pago no se liga a un hito: `Hitos` no se toca al pagar. Desde el 16 dic los hitos son control de avance, sin
+     pago: el albañil cobra por semana (350.000; 300.000 la semana con festivo) y no tiene total fijo.
+   - Al residente de obra (tu hermano): la vista previa dice «Cuenta en los 12 M: no (salario del residente)», sin
+     capítulo, y se guarda con `cuenta_12M = no`.
    - «Corregir campo» cambia cualquier dato (a quién y el capítulo con botones; el valor, la fecha y el resto,
      escritos).
-   - «Sí, guardar»: fila en `Pagos`. Responde con lo pagado al albañil y el disponible de los 12 M.
+   - «Sí, guardar»: fila en `Pagos`. Responde con lo pagado en total al albañil (o al residente) y el disponible de los
+     12 M.
 2. **Reposición de caja menor:** «repuse 87.500 de caja menor». La vista previa muestra el efectivo esperado y las
    facturas sin reponer. Al guardar queda en `Pagos` con `a_quien = Caja menor` y `cuenta_12M = no`, y responde con el
    arqueo: efectivo esperado antes de reponer + facturas sin reponer = fondo (100.000). Avisa si lo repuesto no es igual
@@ -377,14 +379,14 @@ Una página para el celular con lo que hay en la hoja **en el momento en que la 
   hoja), los pendientes atrasados (los mismos del aviso diario), las tareas de cada semana tipo Gantt (lunes a sábado,
   con festivos) y los hitos.
 - **Dinero** (solo tú): disponible de los 12 M, presupuesto y gastado por capítulo (lo que cuenta en los 12 M), lo
-  pagado al albañil con su saldo y la reserva, y los pagos.
+  pagado en total al albañil y al residente de obra (este, fuera de los 12 M), y los pagos.
 - **Compras:** total, caja menor (efectivo y facturas por reponer), gastos por semana de obra y por capítulo, los
   últimos gastos y los productos con un buscador.
 - **Fotos y reportes:** los pares de Drive con su estado y sus fotos ANTES y DESPUÉS, las fotos del catálogo que no
   tienen ANTES y los últimos 7 reportes.
 
-Cada uno tiene su enlace: el tuyo muestra todo; el de tu hermano no muestra la sección Dinero ni los valores de los
-hitos, igual que el bot mientras `hermano_ve_dinero = no`. Compras y caja menor sí las ve, como en las preguntas.
+Cada uno tiene su enlace: el tuyo muestra todo; el de tu hermano no muestra la sección Dinero, igual que el bot mientras
+`hermano_ve_dinero = no`. Compras y caja menor sí las ve, como en las preguntas.
 
 **Por qué un Apps Script:** Supabase no sirve páginas HTML en su dominio gratuito (las cambia a texto plano; solo lo
 permite con dominio propio, que es de pago). La función `tablero` arma toda la página y `apps-script/tablero.gs` solo la
@@ -427,8 +429,8 @@ creó un usuario de Google Apps Script»): es normal.
 - Borra una letra del código al final del enlace: «Este enlace no sirve».
 - `/tablero` en un tema del grupo: pide que lo escribas por privado, sin enlace.
 - La vista de tu hermano le llega cuando él escriba `/tablero` (necesita `HERMANO_TG_ID`). Para verla antes, abre tú la
-  URL `/exec?t=` con el valor de `TABLERO_TOKEN_HERMANO` de `.env.local` (no lo pegues en el chat): no debe salir Dinero
-  ni los valores de los hitos.
+  URL `/exec?t=` con el valor de `TABLERO_TOKEN_HERMANO` de `.env.local` (no lo pegues en el chat): no debe salir
+  Dinero.
 
 Si cambias `tablero.gs`, en Apps Script: **Implementar** → **Gestionar implementaciones** → editar → versión **Nueva
 versión**. Así la URL no cambia.
@@ -460,6 +462,9 @@ versión**. Así la URL no cambia.
   falla, responde «Lo proceso en unos minutos», guarda el mensaje en `cola_reintentos` y lo reintenta al minuto. Si
   sigue fallando, espera más (2, 5, 10… hasta 60 min) y el reintento corre con el siguiente mensaje que llegue. Si
   Gemini no responde en 60 s, no se reintenta: llega el error.
+- **Pago semanal (desde el 16 dic):** el albañil cobra 350.000 por semana (300.000 la semana con festivo), sin total
+  fijo; los hitos H1–H5 quedan como control de avance, sin valor. El residente de obra (tu hermano) cobra 225.000 por
+  semana, fuera de los 12 M. Por eso `Config` ya no tiene `total_albanil` ni `reserva_albanil`.
 - **Proyecto en pausa:** Supabase pausa los proyectos gratuitos que pasan una semana sin actividad. Con el bot en uso no
   debería pasar; si pasa, se reactiva desde el panel.
 

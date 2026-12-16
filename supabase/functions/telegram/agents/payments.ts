@@ -1,7 +1,8 @@
 // Pagos (solo Carlos, por su privado): texto o voz → Gemini → vista previa → «Sí, guardar» o «Corregir campo».
-// Nada se escribe en la hoja hasta «Sí, guardar». El pago no se liga a un hito: Hitos lo maneja Carlos.
+// Nada se escribe en la hoja hasta «Sí, guardar». El pago no se liga a un hito: los hitos son control de avance.
 // Al guardar: fila en Pagos. La reposición de caja menor va a Pagos con a_quien = Caja menor y cuenta_12M = no,
-// y responde con el arqueo: efectivo esperado + facturas sin reponer = fondo_caja_menor.
+// y responde con el arqueo: efectivo esperado + facturas sin reponer = fondo_caja_menor. El salario del residente
+// de obra también va con cuenta_12M = no y sin capítulo.
 
 import { claimStep, deleteSession, readSession, saveSession, type Session } from "../../_shared/db.ts";
 import type { PrivateMessage } from "../../_shared/extractors.ts";
@@ -19,11 +20,13 @@ import {
   available12M,
   budgetChapters,
   isPettyCash,
+  isResident,
   masonPaid,
   PAYEES,
   pettyCashBalance,
   pettyCashToRefill,
   readConfig,
+  residentPaid,
   type Row,
 } from "../../_shared/site.ts";
 import { answerCallback, editKeyboard, editMessageText, type Keyboard } from "../../_shared/telegram.ts";
@@ -100,13 +103,14 @@ export async function start(ctx: Context): Promise<void> {
 export async function fromMessage(ctx: Context, got: PrivateMessage, wait: number): Promise<void> {
   const today = todayISO();
   const refill = got.kind === "reposicion" || isPettyCash(got.payee);
+  const payee = refill ? "Caja menor" : canonicalPayee(got.payee ?? "");
   const draft: Draft = {
-    payee: refill ? "Caja menor" : canonicalPayee(got.payee ?? ""),
+    payee,
     concept: refill ? REFILL_CONCEPT : got.concept?.trim() ?? "",
     amount: got.amount,
     method: got.method?.trim() ?? "",
     date: (got.date && parseDateInput(got.date, today)) || today,
-    chapter: refill ? "" : got.chapter,
+    chapter: refill || isResident(payee) ? "" : got.chapter,
   };
   await showPreview(ctx, { draft }, wait);
 }
@@ -131,6 +135,7 @@ function previewText(d: Draft, sheet: Sheet, notice?: string, saved = false): st
   const missing = "<i>falta</i>";
   const value = (s: string) => s ? escapeHtml(s) : "—";
   const refill = isPettyCash(d.payee);
+  const resident = isResident(d.payee);
   const lines = refill
     ? [
       "<b>Reposición de caja menor</b>",
@@ -146,8 +151,10 @@ function previewText(d: Draft, sheet: Sheet, notice?: string, saved = false): st
       `Valor: ${d.amount === null ? missing : formatPesos(d.amount)}`,
       `Medio: ${value(d.method)}`,
       `Fecha: ${shortDate(d.date)}`,
-      `Capítulo: ${value(d.chapter)}`,
-      "Cuenta en los 12 M: sí",
+      ...(resident ? ["Cuenta en los 12 M: no (salario del residente)"] : [
+        `Capítulo: ${value(d.chapter)}`,
+        "Cuenta en los 12 M: sí",
+      ]),
     ];
   if (saved) return lines.join("\n");
 
@@ -159,15 +166,6 @@ function previewText(d: Draft, sheet: Sheet, notice?: string, saved = false): st
         formatPesos(toRefill)
       }.`,
     );
-  } else {
-    const limit = cfg.total_albanil + cfg.reserva_albanil;
-    const paid = masonPaid(sheet.Pagos) + (d.amount ?? 0);
-    if (normalize(d.payee) === "albanil" && paid > limit) {
-      notes.push(
-        `⚠️ Con este pago, al albañil se le habrán pagado ${formatPesos(paid)}: pasa de ${formatPesos(limit)} ` +
-          `(total ${formatPesos(cfg.total_albanil)} + reserva ${formatPesos(cfg.reserva_albanil)}).`,
-      );
-    }
   }
   return [...lines, ...(notes.length ? ["", ...notes] : []), ...(notice ? ["", notice] : [])].join("\n");
 }
@@ -191,6 +189,8 @@ async function showPreview(ctx: Context, data: Data, editId?: number, notice?: s
 function fieldKeyboard(d: Draft): Keyboard {
   const fields: Field[] = isPettyCash(d.payee)
     ? ["payee", "amount", "method", "date"]
+    : isResident(d.payee)
+    ? ["payee", "concept", "amount", "method", "date"]
     : ["payee", "concept", "amount", "method", "date", "chapter"];
   const rows: Keyboard = [];
   for (let i = 0; i < fields.length; i += 2) {
@@ -251,15 +251,19 @@ export async function onButton(ctx: Context): Promise<void> {
   }
 }
 
-/** Cambiar a quién: a Caja menor es una reposición; desde Caja menor, un pago normal. */
+/**
+ * Cambiar a quién: a Caja menor es una reposición; desde Caja menor, un pago normal. El residente de obra va sin
+ * capítulo.
+ */
 function setPayee(d: Draft, payee: string): void {
   const wasRefill = isPettyCash(d.payee);
   d.payee = canonicalPayee(payee);
   if (isPettyCash(d.payee)) {
     Object.assign(d, { concept: REFILL_CONCEPT, chapter: "" });
-  } else if (wasRefill && d.concept === REFILL_CONCEPT) {
-    d.concept = "";
+    return;
   }
+  if (wasRefill && d.concept === REFILL_CONCEPT) d.concept = "";
+  if (isResident(d.payee)) d.chapter = "";
 }
 
 async function chooseField(ctx: Context, data: Data, field: Field, messageId: number): Promise<void> {
@@ -351,6 +355,7 @@ async function savePayment(ctx: Context, session: Session<Data>, messageId: numb
   if (!(await claimStep(ctx.chatId, ctx.userId, "vista", "guardando"))) return;
 
   const refill = isPettyCash(d.payee);
+  const resident = isResident(d.payee);
   let before!: Sheet;
   try {
     before = await readSheet();
@@ -358,10 +363,10 @@ async function savePayment(ctx: Context, session: Session<Data>, messageId: numb
       fecha: d.date,
       a_quien: d.payee,
       concepto: d.concept,
-      capitulo: d.chapter,
+      capitulo: resident ? "" : d.chapter,
       valor: d.amount,
       medio: d.method,
-      cuenta_12M: refill ? "no" : "sí",
+      cuenta_12M: refill || resident ? "no" : "sí",
       registrado_por: "Carlos",
     });
   } catch (e) {
@@ -396,8 +401,11 @@ async function savePayment(ctx: Context, session: Session<Data>, messageId: numb
   }
   const lines = [`Guardé ${formatPesos(d.amount)} a ${escapeHtml(d.payee)}.`];
   if (normalize(d.payee) === "albanil") {
+    lines.push(`Al albañil se le ha pagado ${formatPesos(masonPaid(fresh.Pagos))} en total.`);
+  }
+  if (resident) {
     lines.push(
-      `Al albañil se le ha pagado ${formatPesos(masonPaid(fresh.Pagos))} de ${formatPesos(cfg.total_albanil)}.`,
+      `Al residente de obra se le ha pagado ${formatPesos(residentPaid(fresh.Pagos))} en total (fuera de los 12 M).`,
     );
   }
   lines.push(`Disponible de los 12 M: ${formatPesos(available12M(cfg, fresh.Gastos, fresh.Pagos))}.`);

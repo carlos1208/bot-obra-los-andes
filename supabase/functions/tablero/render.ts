@@ -255,21 +255,18 @@ function weekBlock(w: WorkWeekView): string {
 
 function milestonesBlock(d: Dashboard): string {
   if (!d.milestones.length) return "";
-  const money = d.money;
   const rows = d.milestones.map((m) => {
     const state = m.done
       ? badge("good", `✓ cumplido ${shortDate(m.done)}`)
       : m.late
       ? badge("critical", "⚠ atrasado")
       : badge("pending", "pendiente");
-    const paid = money
-      ? `<b class="num">${formatPesos(m.toPay ?? 0)}<small>a pagar · ${m.paid ? "pagado" : "sin pagar"}</small></b>`
-      : "";
     return `<li><div><b>${esc(m.hito)}</b> ${esc(m.name)}${
       m.estimated ? ` <span class="muted">· ${esc(shortDate(m.estimated))}</span>` : ""
-    }<small>${esc(m.criteria)}</small>${state}</div>${paid}</li>`;
+    }<small>${esc(m.criteria)}</small>${state}</div></li>`;
   }).join("");
   return `<h3>Hitos</h3>
+<p class="muted">Control de avance: no tienen pago.</p>
 <ul class="rows">${rows}</ul>`;
 }
 
@@ -303,7 +300,6 @@ function moneySection(m: MoneyView): string {
       esc(details)
     }</small></div><b class="num">${formatPesos(p.amount)}</b></li>`;
   }).join("");
-  const mason = m.mason;
   return `<section id="dinero">
 <h2>Dinero</h2>
 <div class="tiles">
@@ -312,13 +308,12 @@ function moneySection(m: MoneyView): string {
   }</span><span class="note">Usado ${formatPesos(used)} de ${formatPesos(m.budget)}</span>${
     meter(used, m.budget, m.available < 0)
   }</div>
-<div class="tile wide"><span class="label">Albañil</span><span class="value">${
-    formatPesos(mason.paid)
-  }</span><span class="note">pagado de ${formatPesos(mason.total)} · saldo ${
-    formatPesos(mason.balance)
-  } · reserva para extras ${formatPesos(mason.reserve)}</span>${
-    meter(mason.paid, mason.total, mason.paid > mason.total)
-  }</div>
+<div class="tile"><span class="label">Albañil</span><span class="value">${
+    formatPesos(m.mason)
+  }</span><span class="note">pagado en total · cobra por semana</span></div>
+<div class="tile"><span class="label">Residente de obra</span><span class="value">${
+    formatPesos(m.resident)
+  }</span><span class="note">pagado en total · fuera de los 12 M</span></div>
 </div>
 <h3>Presupuesto y gastado por capítulo</h3>
 <p class="muted">Gastos y pagos que cuentan en los 12 M.</p>

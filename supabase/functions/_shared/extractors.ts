@@ -230,8 +230,8 @@ export const TOPICS = {
   cronograma: "tareas, fechas, semanas, qué toca, atrasos y quién hace qué",
   objetivos: "objetivos semanales de cada persona",
   esperado: "visitas y entregas esperadas: qué debe llegar y si llegó",
-  hitos: "hitos del albañil: fechas, criterios y si están cumplidos",
-  pagos: "pagos hechos (a quién y cuánto) y lo pagado al albañil",
+  hitos: "hitos de la obra (control de avance): fechas, criterios y si están cumplidos",
+  pagos: "pagos hechos (a quién y cuánto), lo pagado al albañil y al residente de obra",
   presupuesto: "presupuesto por capítulo, lo gastado y lo disponible de los 12 M",
   compras: "compras, facturas, productos y caja menor",
   reportes: "reportes diarios y notas de la obra",
@@ -256,7 +256,7 @@ const PRIVATE_INSTRUCTIONS = (who: string, today: string) =>
 - transcript: lo que dice, palabra por palabra. Si es texto, cópialo igual.
 - kind: «pago» si cuenta un pago que ya hizo; «reposicion» si repuso o recargó la caja menor; «pregunta» si pregunta algo de la obra; «otro» si no es nada de eso.
 Si es pago o reposición:
-- payee: a quién se le pagó, con uno de los nombres de la lista si corresponde. En una reposición, «Caja menor».
+- payee: a quién se le pagó, con uno de los nombres de la lista si corresponde. En una reposición, «Caja menor». El hermano de Carlos es el «Residente de obra».
 - concept: concepto corto, con lo que dice el mensaje (si menciona un hito, va en el concepto). En una reposición: «Reposición de caja menor».
 - amount: valor en pesos enteros: «700 mil» = 700000, «1,2 M» = 1200000, «un millón doscientos» = 1200000. Si no lo dice, null.
 - method: medio de pago como lo dice (Nequi, efectivo, transferencia…); si no lo dice, null.
@@ -264,7 +264,7 @@ Si es pago o reposición:
 - chapter: el capítulo del presupuesto que mejor encaja con el pago.
 Si es pregunta:
 - topics: qué datos de la hoja hacen falta para responderla.
-- money: true si pregunta por pagos, valores de hitos, presupuesto, lo gastado o lo disponible. Las compras y la caja menor no cuentan como dinero.
+- money: true si pregunta por pagos, presupuesto, lo gastado o lo disponible. Las compras y la caja menor no cuentan como dinero.
 Lo que no aplique: null, «ninguno», lista vacía o false.`;
 
 /** Mensaje libre por privado: ¿pago, reposición de caja menor o pregunta? Con los datos de cada caso. */

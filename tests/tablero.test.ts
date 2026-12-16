@@ -107,7 +107,9 @@ Deno.test("Carlos ve todo; el hermano, sin dinero (salvo hermano_ve_dinero = sí
       '<section id="dinero">',
       "Disponible de los 12 M",
       "Presupuesto y gastado por capítulo",
-      "<small>a pagar · sin pagar</small>",
+      "Control de avance: no tienen pago.",
+      "pagado en total · cobra por semana",
+      "pagado en total · fuera de los 12 M",
       '<section id="compras">',
       "Caja menor",
       '<section id="fotos">',
@@ -117,7 +119,7 @@ Deno.test("Carlos ve todo; el hermano, sin dinero (salvo hermano_ve_dinero = sí
   const brother = await page(BROTHER_CODE);
   assertWellFormed(brother);
   assertStringIncludes(brother, "Vista sin dinero");
-  for (const text of ['id="dinero"', "Disponible de los 12 M", "a pagar", "Albañil (saldo de los 5 hitos)"]) {
+  for (const text of ['id="dinero"', "Disponible de los 12 M", "Residente de obra", "Albañil (jornal semanal)"]) {
     assertFalse(brother.includes(text), text);
   }
   // Compras y caja menor sí, como en las preguntas del bot.
@@ -159,11 +161,10 @@ Deno.test("avance: curva con el reporte y hoy, semanas, atrasados y hitos", asyn
     ["2026-10-28", "Viga instalada y puntales retirados"],
   ]);
   assertEquals(d.milestones[0].hito, "H1");
-  assertEquals(d.milestones[0].toPay, 700000);
+  assertEquals("toPay" in d.milestones[0], false); // los hitos ya no tienen pago
 
   const brother = await buildDashboard("hermano", (id) => Promise.resolve(id));
   assertEquals(brother.moneyView, undefined);
-  assertEquals("toPay" in brother.milestones[0], false);
   await resetSheet();
 });
 

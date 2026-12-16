@@ -13,8 +13,6 @@ export interface Config {
   dias_laborales: number[]; // 0 = domingo … 6 = sábado
   festivos: string[];
   presupuesto_disponible: number;
-  total_albanil: number;
-  reserva_albanil: number;
   fondo_caja_menor: number;
   tope_compra_caja_menor: number;
   compra_sin_factura_max: number;
@@ -91,8 +89,6 @@ export function readConfig(rows: Row[]): Config {
     dias_laborales: workDays.length ? workDays : [1, 2, 3, 4, 5, 6],
     festivos: holidays,
     presupuesto_disponible: cellNumber(values.get("presupuesto_disponible")),
-    total_albanil: cellNumber(values.get("total_albanil")),
-    reserva_albanil: cellNumber(values.get("reserva_albanil")),
     fondo_caja_menor: cellNumber(values.get("fondo_caja_menor")),
     tope_compra_caja_menor: cellNumber(values.get("tope_compra_caja_menor")),
     compra_sin_factura_max: cellNumber(values.get("compra_sin_factura_max")),
@@ -279,14 +275,14 @@ export function pettyCashBalance(cfg: Config, expenses: Row[], payments: Row[]):
   return cfg.fondo_caja_menor + refills - spent;
 }
 
-/** Todo lo pagado al albañil (incluye lo entregado antes de la obra). */
+/** Todo lo pagado al albañil (incluye lo entregado antes de la obra). Cobra por semana, sin total fijo. */
 export function masonPaid(payments: Row[]): number {
   return sum(payments, "valor", (r) => normalize(r.a_quien) === "albanil");
 }
 
-/** total_albanil − todo lo pagado al albañil. */
-export function masonBalance(cfg: Config, payments: Row[]): number {
-  return cfg.total_albanil - masonPaid(payments);
+/** Todo lo pagado al residente de obra (el hermano de Carlos): su salario va fuera de los 12 M. */
+export function residentPaid(payments: Row[]): number {
+  return sum(payments, "valor", (r) => isResident(r.a_quien));
 }
 
 /** Facturas de caja menor que faltan por reponer: fondo − saldo (negativo si se repuso de más). */
@@ -299,6 +295,7 @@ export function pettyCashToRefill(cfg: Config, expenses: Row[], payments: Row[])
 /** A quién se le paga (sección 1 del prompt). Pagos puede traer otros nombres. */
 export const PAYEES = [
   "Albañil",
+  "Residente de obra",
   "Carpintero",
   "Drywall",
   "Aluminio y vidrio",
@@ -320,16 +317,15 @@ export function payeesOf(payments: Row[]): string[] {
 
 export const isPettyCash = (payee: unknown) => normalize(payee) === "caja menor";
 
+/** El residente de obra (el hermano de Carlos): su salario semanal no cuenta en los 12 M. */
+export const isResident = (payee: unknown) => normalize(payee) === "residente de obra";
+
 export interface Milestone {
   hito: string;
   nombre: string;
   fecha_estimada: string;
   criterio: string;
-  valor: number;
-  valor_a_pagar: number;
   fecha_cumplido: string | null;
-  pagado: boolean;
-  fecha_pago: string | null;
   _row: number;
 }
 
@@ -341,11 +337,7 @@ export function readMilestones(rows: Row[]): Milestone[] {
       nombre: text(r.nombre),
       fecha_estimada: cellDate(r.fecha_estimada) ?? "",
       criterio: text(r.criterio),
-      valor: cellNumber(r.valor),
-      valor_a_pagar: cellNumber(r.valor_a_pagar),
       fecha_cumplido: cellDate(r.fecha_cumplido),
-      pagado: isYes(r.pagado),
-      fecha_pago: cellDate(r.fecha_pago),
       _row: r._row,
     }));
 }

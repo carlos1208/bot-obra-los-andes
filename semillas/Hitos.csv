@@ -1,6 +1,6 @@
 hito,nombre,fecha_estimada,criterio,valor,descuento,valor_a_pagar,fecha_cumplido,pagado,fecha_pago,nota
-H1,Cocina abierta,2026-10-31,"Muro demolido, viga instalada sobre muro sano, puntales retirados, puntos eléctricos reubicados, rejilla retirada, muretes del área de labores hasta el techo",900000,200000,700000,,no,,Descuento: 200.000 ya entregados a cuenta
-H2,Cocina en obra gris,2026-11-07,"Redes de cocina y labores probadas sin fugas, muro bajo a 1,2 m, pañetes del lado de la sala, muretes enchapados",900000,0,900000,,no,,
-H3,Baño social,2026-11-21,"Prueba de agua aprobada, piso y muros enchapados, sanitario, ducha y grifería sin fugas con agua de la red; estufa conectada",900000,0,900000,,no,,
-H4,Baño principal,2026-12-05,Igual que H3 para el baño principal,900000,0,900000,,no,,vie 4 dic si no se hacen zócalos
-H5,Entrega,2026-12-23,"Lavamanos sobre sus muebles, piedra de la barra con pestaña y sellante, certificado de Gases del Caribe, pintura terminada, pendientes del albañil cerrados",900000,0,900000,,no,,vie 18 dic si no se hacen zócalos
+H1,Cocina abierta,2026-10-31,"Muro demolido, viga instalada sobre muro sano, puntales retirados, puntos eléctricos reubicados, rejilla retirada, muretes del área de labores hasta el techo",,,,,,,"Control de avance, sin pago"
+H2,Cocina en obra gris,2026-11-07,"Redes de cocina y labores probadas sin fugas, muro bajo a 1,2 m, pañetes del lado de la sala, muretes enchapados",,,,,,,"Control de avance, sin pago"
+H3,Baño social,2026-11-21,"Prueba de agua aprobada, piso y muros enchapados, sanitario, ducha y grifería sin fugas con agua de la red; estufa conectada",,,,,,,"Control de avance, sin pago"
+H4,Baño principal,2026-12-05,Igual que H3 para el baño principal,,,,,,,"Control de avance, sin pago"
+H5,Entrega,2026-12-23,"Lavamanos sobre sus muebles, piedra de la barra con pestaña y sellante, certificado de Gases del Caribe, pintura terminada, pendientes del albañil cerrados",,,,,,,"Control de avance, sin pago"

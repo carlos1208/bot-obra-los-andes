@@ -1,5 +1,5 @@
 // Datos del tablero. Todo se lee de la hoja (y los pares de Drive) en el momento de abrirlo; nada se guarda.
-// Dinero (los 12 M, presupuesto por capítulo, pagos y albañil, valores de los hitos): solo si quien mira puede
+// Dinero (los 12 M, presupuesto por capítulo, pagos, albañil y residente de obra): solo si quien mira puede
 // verlo, con la misma regla del bot (Carlos, o el hermano si hermano_ve_dinero = sí). Compras y caja menor las
 // ven los dos, como en las preguntas del bot.
 
@@ -12,6 +12,7 @@ import {
   type Config,
   isHoliday,
   isPettyCash,
+  isResident,
   isWorkDay,
   masonPaid,
   mondayOf,
@@ -22,6 +23,7 @@ import {
   readConfig,
   readMilestones,
   readTasks,
+  residentPaid,
   type Row,
   scheduleProgress,
   type Task,
@@ -84,9 +86,6 @@ export interface MilestoneView {
   done: string | null;
   criteria: string;
   late: boolean;
-  /** Solo con dinero. */
-  toPay?: number;
-  paid?: boolean;
 }
 
 export interface ChapterView {
@@ -108,12 +107,15 @@ export interface PaymentView {
 export interface MoneyView {
   budget: number;
   available: number;
-  /** Lo pagado antes, fuera de los 12 M (sin las reposiciones de caja menor). */
+  /** Lo pagado antes, fuera de los 12 M (sin las reposiciones de caja menor ni el salario del residente). */
   outside12M: number;
   chapters: ChapterView[];
   /** Lo de los 12 M con un capítulo que no está en Presupuesto. */
   otherSpent: number;
-  mason: { total: number; paid: number; balance: number; reserve: number };
+  /** Todo lo pagado al albañil: cobra por semana, sin total fijo. */
+  mason: number;
+  /** Salario del residente de obra, fuera de los 12 M. */
+  resident: number;
   payments: PaymentView[];
 }
 
@@ -286,7 +288,6 @@ export async function buildDashboard(
       done: m.fecha_cumplido,
       criteria: m.criterio,
       late: !m.fecha_cumplido && m.fecha_estimada !== "" && m.fecha_estimada < today,
-      ...(money ? { toPay: m.valor_a_pagar, paid: m.pagado } : {}),
     })),
     moneyView: money ? moneyView(cfg, sheet) : undefined,
     purchases: purchases(cfg, sheet, viewer, today),
@@ -385,15 +386,15 @@ function moneyView(cfg: Config, sheet: Record<string, Row[]>): MoneyView {
       state: text(r.estado),
     }));
   const known = new Set(chapters.map((c) => normalize(c.name)));
-  const paid = masonPaid(sheet.Pagos);
   return {
     budget: cfg.presupuesto_disponible,
     available: available12M(cfg, sheet.Gastos, sheet.Pagos),
-    outside12M: all.filter((r) => !isYes(r.cuenta_12M) && !isPettyCash(r.a_quien))
+    outside12M: all.filter((r) => !isYes(r.cuenta_12M) && !isPettyCash(r.a_quien) && !isResident(r.a_quien))
       .reduce((s, r) => s + cellNumber(r.valor), 0),
     chapters,
     otherSpent: in12M.filter((r) => !known.has(normalize(r.capitulo))).reduce((s, r) => s + cellNumber(r.valor), 0),
-    mason: { total: cfg.total_albanil, paid, balance: cfg.total_albanil - paid, reserve: cfg.reserva_albanil },
+    mason: masonPaid(sheet.Pagos),
+    resident: residentPaid(sheet.Pagos),
     payments: sheet.Pagos.filter((r) => text(r.a_quien) || cellNumber(r.valor)).map((r) => ({
       date: cellDate(r.fecha),
       payee: text(r.a_quien),

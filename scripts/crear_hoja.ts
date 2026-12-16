@@ -49,8 +49,6 @@ const DATE_COLUMNS = new Set([
 ]);
 const MONEY_CONFIG_KEYS = new Set([
   "presupuesto_disponible",
-  "total_albanil",
-  "reserva_albanil",
   "fondo_caja_menor",
   "tope_compra_caja_menor",
   "compra_sin_factura_max",
