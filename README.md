@@ -451,9 +451,10 @@ versión**. Así la URL no cambia.
   el SQL Editor, en UTC (Bogotá + 5 h):
   `select cron.alter_job(job_id := (select jobid from cron.job where jobname = 'programado-diario'), schedule := '0 23 * * 1-6');`
 - **Pausar los avisos:** Integrations → Cron → desactiva `programado-lunes` o `programado-diario`.
-- **Modelos de Gemini:** principal `gemini-4-hydrogen` y respaldo `gemini-3.8-flash` (dic 2026). En el nivel gratuito,
-  Hydrogen da 5 solicitudes por minuto y 20 por día; los límites de cada modelo se ven en
-  <https://aistudio.google.com/rate-limit>.
+- **Modelos de Gemini:** principal `gemini-4-hydrogen` y respaldo `gemini-3.8-flash` (dic 2026), los dos con
+  razonamiento `low` (`THINKING_LEVEL` en `_shared/gemini.ts`): con el de Hydrogen por defecto, `high`, leer una factura
+  pasaba de los 60 s. En el nivel gratuito, Hydrogen da 5 solicitudes por minuto y 20 por día; los límites de cada
+  modelo se ven en <https://aistudio.google.com/rate-limit>.
 - **Gemini sin cuota o saturado (429, 500 o 503):** el bot prueba en el momento con el modelo de respaldo. Si también
   falla, responde «Lo proceso en unos minutos», guarda el mensaje en `cola_reintentos` y lo reintenta al minuto. Si
   sigue fallando, espera más (2, 5, 10… hasta 60 min) y el reintento corre con el siguiente mensaje que llegue. Si

@@ -55,6 +55,7 @@ Deno.test("arma la solicitud con JSON estructurado y el archivo en base64", asyn
     mimeType: "APPLICATION_JSON",
     schema: { type: "object" },
   });
+  assertEquals(call.body.generationConfig.thinkingConfig, { thinkingLevel: "low" });
   const [text, file] = call.body.contents[0].parts;
   assertEquals(text, { text: "texto" });
   assertEquals(file.inline_data.mime_type, "application/pdf");

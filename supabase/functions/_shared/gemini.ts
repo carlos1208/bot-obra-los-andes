@@ -34,6 +34,12 @@ export const isRetryableError = (e: unknown): boolean => e instanceof GeminiErro
 /** Tiempo máximo de una llamada: así un mensaje no se queda en «Un momento…» sin respuesta. */
 export const geminiTiming = { timeoutMs: 60_000 };
 
+/**
+ * Razonamiento «low»: el más rápido que aceptan gemini-4-hydrogen, gemini-3.8-flash y gemini-3.5-flash-lite. Con el de
+ * Hydrogen por defecto («high»), leer una factura pasaba de los 60 s.
+ */
+export const THINKING_LEVEL = "low";
+
 export function primaryModel(): string {
   return env("GEMINI_MODEL");
 }
@@ -97,6 +103,7 @@ async function callModel<T>(model: string, opts: JsonRequest): Promise<T> {
     }],
     generationConfig: {
       responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: opts.schema } },
+      thinkingConfig: { thinkingLevel: THINKING_LEVEL },
     },
   };
   const start = Date.now();
