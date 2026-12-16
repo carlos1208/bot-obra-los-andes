@@ -268,7 +268,8 @@ Deno.test("/reporte y comandos: dónde y cuándo", async () => {
 Deno.test("Gemini sin cuota al resumir el día: la nota no se guarda dos veces", async () => {
   await resetSheet();
   clearSent();
-  gemini.replies.push({ transcript: "Hoy sin novedad", summary: "Sin novedad." }, { status: 429 }, {
+  // Sin cuota con los dos modelos: va a la cola.
+  gemini.replies.push({ transcript: "Hoy sin novedad", summary: "Sin novedad." }, { status: 429 }, { status: 429 }, {
     summary: "• Sin novedad.",
     warnings: [],
   });

@@ -11,7 +11,7 @@ import {
   takeAlbum,
 } from "../_shared/db.ts";
 import { reportError } from "../_shared/errors.ts";
-import { isQuotaError } from "../_shared/gemini.ts";
+import { isRetryableError } from "../_shared/gemini.ts";
 import type { Message, Update } from "../_shared/telegram.ts";
 import { type Context, createContext, roleOf } from "./context.ts";
 import { route } from "./router.ts";
@@ -20,7 +20,7 @@ import { route } from "./router.ts";
 export const timing = {
   /** Sin fotos nuevas durante este tiempo, el álbum está completo. */
   albumWaitMs: 3_000,
-  /** Gemini sin cuota (429): primer reintento. */
+  /** Gemini sin cuota o saturado, también con el modelo de respaldo: primer reintento. */
   retryWaitMs: 65_000,
 };
 /** Esperas crecientes (en minutos) de los reintentos siguientes. Después de la última, se rinde. */
@@ -58,10 +58,10 @@ export async function processUpdate(update: Update): Promise<void> {
     try {
       await route(ctx);
     } catch (e) {
-      if (!isQuotaError(e)) {
+      if (!isRetryableError(e)) {
         await failed(ctx, `update ${update.update_id}`, e);
       } else {
-        // Gemini sin cuota: a la cola, aviso corto y un reintento en este mismo proceso.
+        // Gemini sin cuota o saturado: a la cola, aviso corto y un reintento en este mismo proceso.
         await enqueueRetry({ update, album } satisfies QueuedPayload, String(e), timing.retryWaitMs);
         await ctx.reply("Lo proceso en unos minutos.").catch(() => {});
         await sleep(timing.retryWaitMs);
@@ -80,7 +80,7 @@ async function failed(ctx: Context, context: string, e: unknown): Promise<void> 
   }
 }
 
-/** Procesa los reintentos vencidos. Si Gemini sigue sin cuota, espera más; al final se rinde y avisa. */
+/** Procesa los reintentos vencidos. Si Gemini sigue sin cuota o saturado, espera más; al final se rinde y avisa. */
 export async function drainRetries(): Promise<void> {
   try {
     for (const item of await claimDueRetries()) {
@@ -95,7 +95,7 @@ export async function drainRetries(): Promise<void> {
         await deleteRetry(item.id);
       } catch (e) {
         const attempt = item.intentos + 1;
-        if (isQuotaError(e) && attempt <= RETRY_MINUTES.length) {
+        if (isRetryableError(e) && attempt <= RETRY_MINUTES.length) {
           await rescheduleRetry(item.id, attempt, RETRY_MINUTES[attempt - 1] * 60_000, String(e));
           continue;
         }

@@ -204,9 +204,20 @@ Deno.test("compra sin factura: hasta $10.000 y una por día", async () => {
   }
 });
 
-Deno.test("Gemini sin cuota: avisa, reintenta y sigue; si vuelve a fallar, espera más", async () => {
+Deno.test("Gemini saturado o sin cuota: prueba el respaldo; si también falla, avisa, reintenta y sigue", async () => {
+  // El principal saturado (503): responde el de respaldo y no pasa por la cola.
   clearSent();
-  gemini.replies.push({ status: 429 }, invoice({ number: "FE400" }));
+  const from = gemini.calls.length;
+  gemini.replies.push({ status: 503 }, invoice({ number: "FE399" }));
+  await processUpdate(inExpenses(BROTHER, photo("f3b")));
+  assertEquals(gemini.calls.slice(from).map((c) => c.model), ["modelo", "respaldo"]);
+  assertStringIncludes(lastText(), "Número: FE399");
+  assert(!sent.some((e) => e.params.text === "Lo proceso en unos minutos."));
+  await processUpdate(tapExpenses(BROTHER, "gas:x"));
+
+  // Los dos fallan: aviso, cola y reintento.
+  clearSent();
+  gemini.replies.push({ status: 429 }, { status: 503 }, invoice({ number: "FE400" }));
   await processUpdate(inExpenses(BROTHER, photo("f4")));
   const toTopic = sent.filter((e) => e.method === "sendMessage").map((e) => e.params.text);
   assertEquals(toTopic.slice(0, 3), ["Leyendo la factura…", "Lo proceso en unos minutos.", "Leyendo la factura…"]);
@@ -214,7 +225,8 @@ Deno.test("Gemini sin cuota: avisa, reintenta y sigue; si vuelve a fallar, esper
   assertEquals((tables.cola_reintentos ?? []).length, 0);
   await processUpdate(tapExpenses(BROTHER, "gas:x"));
 
-  gemini.replies.push({ status: 429 }, { status: 429 });
+  // Si en el reintento siguen fallando los dos, espera más.
+  gemini.replies.push({ status: 429 }, { status: 429 }, { status: 503 }, { status: 503 });
   await processUpdate(inExpenses(BROTHER, photo("f5")));
   const [queued] = tables.cola_reintentos;
   assertEquals(queued.intentos, 1);

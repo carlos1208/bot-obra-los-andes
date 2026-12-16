@@ -1,11 +1,12 @@
 // Cliente de Gemini y extractores con la API simulada.
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1.0.19";
-import { GeminiError, geminiTiming, generateJson, isQuotaError } from "../supabase/functions/_shared/gemini.ts";
+import { GeminiError, geminiTiming, generateJson, isRetryableError } from "../supabase/functions/_shared/gemini.ts";
 import { extractInvoice, summarizeNote } from "../supabase/functions/_shared/extractors.ts";
 import { checkInvoice, matchExpected, parseExpected } from "../scripts/_invoice_check.ts";
 
 Deno.env.set("GEMINI_API_KEY", "clave-prueba");
 Deno.env.set("GEMINI_MODEL", "modelo-principal");
+Deno.env.set("GEMINI_MODEL_FALLBACK", "modelo-respaldo");
 
 interface Call {
   url: string;
@@ -60,12 +61,45 @@ Deno.test("arma la solicitud con JSON estructurado y el archivo en base64", asyn
   assertEquals(Uint8Array.from(atob(file.inline_data.data), (c) => c.charCodeAt(0)), bytes);
 });
 
-Deno.test("429 es error de cuota; los otros errores no", async () => {
-  reply = () => Response.json({ error: { message: "Resource exhausted" } }, { status: 429 });
-  const e = await assertRejects(() => generateJson({ instructions: "", parts: ["x"], schema: {} }), GeminiError);
-  assert(isQuotaError(e));
+Deno.test("sin cuota (429) o saturado (500, 503) se reintenta; los otros errores no", async () => {
+  for (const status of [429, 500, 503]) {
+    reply = () => Response.json({ error: { message: "ocupado" } }, { status });
+    const e = await assertRejects(() => generateJson({ instructions: "", parts: ["x"], schema: {} }), GeminiError);
+    assert(isRetryableError(e));
+  }
   reply = () => Response.json({ error: { message: "bad" } }, { status: 400 });
-  assert(!isQuotaError(await assertRejects(() => generateJson({ instructions: "", parts: ["x"], schema: {} }))));
+  assert(!isRetryableError(await assertRejects(() => generateJson({ instructions: "", parts: ["x"], schema: {} }))));
+});
+
+Deno.test("si el principal está saturado o sin cuota, prueba una vez con el de respaldo", async () => {
+  const models = () => calls.map((c) => c.url.split("/").pop()!.split(":")[0]);
+  const queue = (...replies: (() => Response)[]) => () => replies.shift()!();
+  const busy = (status: number) => () => Response.json({ error: { message: "high demand" } }, { status });
+  const request = { instructions: "", parts: ["x"], schema: {} };
+
+  calls = [];
+  reply = queue(busy(503), answer({ ok: true }));
+  assertEquals(await generateJson(request), { ok: true });
+  assertEquals(models(), ["modelo-principal", "modelo-respaldo"]);
+
+  // Los dos fallan: queda el error del respaldo, que va a la cola de reintentos.
+  calls = [];
+  reply = queue(busy(429), busy(503));
+  const e = await assertRejects(() => generateJson(request), GeminiError, "modelo-respaldo 503");
+  assert(isRetryableError(e));
+  assertEquals(models(), ["modelo-principal", "modelo-respaldo"]);
+
+  // Un error que no es pasajero no pasa al respaldo.
+  calls = [];
+  reply = queue(busy(400));
+  await assertRejects(() => generateJson(request), GeminiError, "modelo-principal 400");
+  assertEquals(models(), ["modelo-principal"]);
+
+  // Con un modelo pedido (validar-ia) se usa solo ese.
+  calls = [];
+  reply = queue(busy(503));
+  await assertRejects(() => generateJson({ ...request, model: "modelo-pedido" }), GeminiError, "503");
+  assertEquals(models(), ["modelo-pedido"]);
 });
 
 Deno.test("respuesta bloqueada, cortada o sin JSON es error", async () => {
@@ -157,7 +191,8 @@ Deno.test("si Gemini no responde a tiempo, falla con un error claro (no se queda
     );
     assertEquals((e as GeminiError).status, 504);
     assertEquals((e as GeminiError).message, "Gemini modelo-principal no respondió en 0.05 s");
-    assert(!isQuotaError(e));
+    assert(!isRetryableError(e));
+    assertEquals(calls.at(-1)!.url.includes("modelo-respaldo"), false); // un 504 no pasa al respaldo
   } finally {
     hang = false;
     geminiTiming.timeoutMs = 60_000;

@@ -16,7 +16,7 @@ export interface InlineFile {
 
 export type Part = string | InlineFile;
 
-/** Error de Gemini con el código HTTP. 429 = cuota agotada: va a la cola de reintentos. */
+/** Error de Gemini con el código HTTP. */
 export class GeminiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -24,7 +24,12 @@ export class GeminiError extends Error {
   }
 }
 
-export const isQuotaError = (e: unknown): boolean => e instanceof GeminiError && e.status === 429;
+/**
+ * Errores pasajeros: cuota agotada (429) o Gemini saturado (500, 503). Con ellos se prueba el modelo de respaldo y,
+ * si también falla, el mensaje va a la cola de reintentos. Un 504 (no respondió a tiempo) no entra: otra espera
+ * igual de larga se pasaría del tiempo que tiene la función.
+ */
+export const isRetryableError = (e: unknown): boolean => e instanceof GeminiError && [429, 500, 503].includes(e.status);
 
 /** Tiempo máximo de una llamada: así un mensaje no se queda en «Un momento…» sin respuesta. */
 export const geminiTiming = { timeoutMs: 60_000 };
@@ -54,14 +59,30 @@ interface GenerateResponse {
   error?: { message?: string; status?: string };
 }
 
-/** Pide a Gemini una respuesta que cumpla el esquema JSON y la devuelve ya convertida. */
-export async function generateJson<T>(opts: {
+interface JsonRequest {
   instructions: string;
   parts: Part[];
   schema: Record<string, unknown>;
   model?: string;
-}): Promise<T> {
-  const model = opts.model ?? primaryModel();
+}
+
+/**
+ * Pide a Gemini una respuesta que cumpla el esquema JSON y la devuelve ya convertida. Sin `model` usa el principal y,
+ * si está sin cuota o saturado, prueba una vez con el de respaldo. Con `model` usa solo ese.
+ */
+export async function generateJson<T>(opts: JsonRequest): Promise<T> {
+  if (opts.model) return await callModel<T>(opts.model, opts);
+  const primary = primaryModel();
+  try {
+    return await callModel<T>(primary, opts);
+  } catch (e) {
+    const backup = Deno.env.get("GEMINI_MODEL_FALLBACK");
+    if (!isRetryableError(e) || !backup || backup === primary) throw e;
+    return await callModel<T>(backup, opts);
+  }
+}
+
+async function callModel<T>(model: string, opts: JsonRequest): Promise<T> {
   const inlineBytes = opts.parts.reduce((n, p) => n + (typeof p === "string" ? 0 : p.bytes.length), 0);
   if (inlineBytes > MAX_INLINE_BYTES) {
     throw new GeminiError(`El archivo pesa ${(inlineBytes / 1048576).toFixed(1)} MB; el límite es 20 MB`, 413);
