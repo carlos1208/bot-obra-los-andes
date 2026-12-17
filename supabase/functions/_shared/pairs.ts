@@ -70,10 +70,10 @@ export async function updatePair(pair: Pair, props: Record<string, string>): Pro
   await Promise.all([...pair.before, ...pair.after].map((f) => updateAppProperties(f.id, values)));
 }
 
-/** El catálogo original llegó a F24 (hoy quedan 13): los códigos nuevos siguen desde F25 para no repetir uno viejo. */
+/** El catálogo original llegó a F24: los códigos nuevos siguen después del mayor del catálogo (hoy F34) o de Drive. */
 const LAST_ORIGINAL_CODE = 24;
 
-/** Código para una foto fuera del catálogo: el siguiente F después del mayor que exista (F25, F26…). */
+/** Código para una foto fuera del catálogo: el siguiente F después del mayor que exista (F35, F36…). */
 export function nextCode(pairs: Pair[]): string {
   const numbers = [...CATALOG.map((c) => c.codigo), ...pairs.map((p) => p.code)]
     .map((c) => Number(c.match(/^F(\d+)$/)?.[1] ?? 0));

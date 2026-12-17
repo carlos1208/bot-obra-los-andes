@@ -61,30 +61,34 @@
   {
     "codigo": "F09",
     "nombre": "Techo de la cocina y del área de labores",
-    "encuadre": "Hacia arriba",
+    "encuadre": "Hacia arriba, como la foto 48",
     "tareas": [
-      "17"
+      "17",
+      "46"
     ],
     "hitos": []
   },
   {
     "codigo": "F10",
     "nombre": "Techo de machimbre de la sala-comedor",
-    "encuadre": "Panorámica desde la ventana y desde la puerta",
+    "encuadre": "Como las fotos 49 y 50: desde la ventana y desde la puerta",
     "tareas": [
       "15",
-      "16"
+      "16",
+      "45"
     ],
     "hitos": []
   },
   {
     "codigo": "F11",
     "nombre": "Baño social completo",
-    "encuadre": "Desde la puerta",
+    "encuadre": "Desde la puerta, como la foto 23",
     "tareas": [
       "22",
       "26",
-      "27"
+      "27",
+      "28",
+      "29"
     ],
     "hitos": [
       "H3"
@@ -93,11 +97,13 @@
   {
     "codigo": "F15",
     "nombre": "Baño principal completo",
-    "encuadre": "Desde la puerta",
+    "encuadre": "Desde la puerta, como la foto 30",
     "tareas": [
       "30",
       "34",
-      "35"
+      "35",
+      "36",
+      "44"
     ],
     "hitos": [
       "H4"
@@ -106,10 +112,11 @@
   {
     "codigo": "F16",
     "nombre": "Ducha del baño principal",
-    "encuadre": "De frente: muros y piso",
+    "encuadre": "De frente, muros y piso, como la foto 31",
     "tareas": [
       "32",
       "33",
+      "34",
       "36"
     ],
     "hitos": [
@@ -128,17 +135,16 @@
   {
     "codigo": "F21",
     "nombre": "Zócalos de granito",
-    "encuadre": "Un tramo de cerca en sala, pasillo y cada alcoba",
+    "encuadre": "Un tramo de cerca en sala, pasillo y cada alcoba. Antes de pintarlos (30 dic)",
     "tareas": [
-      "Z1",
-      "Z3"
+      "Z1"
     ],
     "hitos": []
   },
   {
     "codigo": "F23",
     "nombre": "Pisos de granito y puertas",
-    "encuadre": "Panorámica por espacio y, de cerca, manchas, despiques y juntas dañadas",
+    "encuadre": "Panorámica por espacio y, de cerca, manchas, despiques y juntas dañadas. Antes del brillado (31 dic)",
     "tareas": [
       "42",
       "41"
@@ -146,5 +152,117 @@
     "hitos": [
       "H5"
     ]
+  },
+  {
+    "codigo": "F25",
+    "nombre": "Ventana de la cocina",
+    "encuadre": "Desde adentro, como la foto 44",
+    "tareas": [
+      "05",
+      "18",
+      "49"
+    ],
+    "hitos": []
+  },
+  {
+    "codigo": "F26",
+    "nombre": "Espacio del mueble de cocina",
+    "encuadre": "Como las fotos 39 y 45",
+    "tareas": [
+      "08",
+      "19",
+      "20"
+    ],
+    "hitos": []
+  },
+  {
+    "codigo": "F27",
+    "nombre": "Baldosas de la cocina",
+    "encuadre": "Los muros enchapados, como las fotos 06 y 14",
+    "tareas": [
+      "47"
+    ],
+    "hitos": []
+  },
+  {
+    "codigo": "F28",
+    "nombre": "Barra y mesón sin piedra",
+    "encuadre": "Desde la sala, toda la barra y el mesón. Antes de la piedra (6 ene)",
+    "tareas": [
+      "14",
+      "37",
+      "39"
+    ],
+    "hitos": [
+      "H5"
+    ]
+  },
+  {
+    "codigo": "F29",
+    "nombre": "Sala-comedor completa",
+    "encuadre": "Panorámica hacia la ventana y la cocina, como la foto 03",
+    "tareas": [
+      "16",
+      "40",
+      "42",
+      "45"
+    ],
+    "hitos": []
+  },
+  {
+    "codigo": "F30",
+    "nombre": "Pasillo",
+    "encuadre": "Hacia el baño social, como las fotos 07 y 17",
+    "tareas": [
+      "40",
+      "42",
+      "43"
+    ],
+    "hitos": []
+  },
+  {
+    "codigo": "F31",
+    "nombre": "Alcoba principal",
+    "encuadre": "Hacia el baño principal, como las fotos 08 y 18",
+    "tareas": [
+      "40",
+      "42",
+      "43",
+      "45"
+    ],
+    "hitos": []
+  },
+  {
+    "codigo": "F32",
+    "nombre": "Alcoba 2",
+    "encuadre": "Panorámica con el clóset, como las fotos 09 y 10",
+    "tareas": [
+      "40",
+      "42",
+      "43",
+      "45"
+    ],
+    "hitos": []
+  },
+  {
+    "codigo": "F33",
+    "nombre": "Alcoba 3",
+    "encuadre": "Panorámica, como la foto 11",
+    "tareas": [
+      "40",
+      "42",
+      "43",
+      "45"
+    ],
+    "hitos": []
+  },
+  {
+    "codigo": "F34",
+    "nombre": "Rejas de las ventanas",
+    "encuadre": "La de la alcoba 2 como la foto 21, y una reja de cerca",
+    "tareas": [
+      "48"
+    ],
+    "hitos": []
   }
 ]

@@ -21,14 +21,12 @@ Id de la carpeta: `1BCKlIiVjK5XNfI5StWezKxfE1V9b9Obf`. Se lee con el conector de
 
 ```
 Los Andes/
-├── 01 Fotos y video/                 recorrido y fotos del estado actual (sep–oct 2026)
+├── 01 Fotos y video/                 recorrido y fotos de antes (8 sep–27 oct 2026), numeradas 00–52
 │   ├── 00 Recorrido completo - video (2026-09-28).mp4
-│   ├── 01 Sala-comedor - vista hacia la ventana (2026-09-28).jpg
-│   ├── 02 Sala-comedor - panorámica 360 (2026-09-28).jpg
-│   ├── 03 Sala-comedor - panorámica hacia ventana y cocina (2026-09-28).jpg
-│   ├── 04 Sala-comedor - muro con nicho y paso a la cocina (2026-10-01).jpg
-│   ├── 05 Sala-comedor - paso a la cocina, puerta principal y pasillo (2026-10-01).jpg
-│   └── Antes - estado original (F01-F24)/        vacía (el catálogo quedó en 13 fotos el 27 oct)
+│   ├── 01–11 sala, cocina, pasillo y alcobas (28 sep–1 oct); 12–34 todo el apto (8 sep); 35–52 cocina, entrada,
+│   │   techos y baños (oct)
+│   ├── _duplicados/
+│   └── Antes - estado original (F01-F24)/        vacía
 ├── 02 Planos/
 │   ├── Plano aproximado v5 - vigente (2026-10-22).pdf / .png
 │   ├── Bocetos y referencias/        boceto a mano: planta general; cocina y área de labores
@@ -70,7 +68,7 @@ Ids útiles:
 | `01 Fotos y video`             | `1G2ZpcBYFgtX1eBjcCnQtSb57AebYNtTs` |
 | `04 Documentos`                | `1Zqkqt1rxytmbDZF9Zr4FlA03sfrsS9dT` |
 
-Las fotos de referencia «foto 04», «foto 06» del catálogo (`semillas/fotos_antes.json`, 13 de las F01–F24) se refieren a
-`01 Fotos y video/` (hoy solo hay 00–05).
+Las fotos de referencia «foto 04», «foto 48» del catálogo (`semillas/fotos_antes.json`, 23 fotos: F01–F23 y F25–F34) se
+refieren a `01 Fotos y video/`. Los pares ANTES/DESPUÉS del bot están en `Obra Los Andes/Antes y después/`.
 
 El bot no escribe en esta carpeta: crea la suya, `Obra Los Andes/`, con permiso `drive.file`.

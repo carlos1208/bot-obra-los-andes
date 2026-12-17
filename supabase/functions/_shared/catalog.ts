@@ -1,5 +1,5 @@
-// Catálogo de fotos ANTES (13 de las F01–F24 originales). Copia de semillas/fotos_antes.json: una prueba
-// verifica que sean idénticos.
+// Catálogo de fotos ANTES: 13 de las F01–F24 originales y F25–F34 (17 dic). Copia de semillas/fotos_antes.json:
+// una prueba verifica que sean idénticos.
 
 import data from "./fotos_antes.json" with { type: "json" };
 

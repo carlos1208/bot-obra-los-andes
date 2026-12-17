@@ -9,10 +9,34 @@ Deno.test("el catálogo del bot es idéntico al de semillas/", async () => {
   assertEquals(bot, seed, "Corre deno task catalogo");
 });
 
-Deno.test("catálogo de 13 fotos con códigos únicos y botones que caben", () => {
+Deno.test("catálogo de 23 fotos con códigos únicos y botones que caben", () => {
   assertEquals(
     CATALOG.map((f) => f.codigo),
-    ["F01", "F02", "F03", "F04", "F06", "F09", "F10", "F11", "F15", "F16", "F19", "F21", "F23"],
+    [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F06",
+      "F09",
+      "F10",
+      "F11",
+      "F15",
+      "F16",
+      "F19",
+      "F21",
+      "F23",
+      "F25",
+      "F26",
+      "F27",
+      "F28",
+      "F29",
+      "F30",
+      "F31",
+      "F32",
+      "F33",
+      "F34",
+    ],
   );
   for (const f of CATALOG) assert(new TextEncoder().encode(`ant:c:${f.codigo}`).length <= 64);
 });

@@ -224,7 +224,7 @@ Antes: `git pull`, `deno task test`, `npx supabase functions deploy telegram --u
 - **ANTES por imprevisto del hermano:** foto en el tema → «ANTES por imprevisto» → nombre corto → motivo → «Listo». Te
   llega por privado con «Aprobar» y «Rechazar». Al aprobar, Gemini propone las tareas: «Sí» o «Cambiar» y escribes los
   números (`23-27`). Necesita a tu hermano (o, mientras tanto, otra cuenta de Telegram en `HERMANO_TG_ID`).
-- **«Otro nombre» (Carlos):** `/antes` → «Otro nombre» → nombre corto → confirma las tareas → foto. Queda como F25, F26…
+- **«Otro nombre» (Carlos):** `/antes` → «Otro nombre» → nombre corto → confirma las tareas → foto. Queda como F35, F36…
 - **Reporte:** el día que se sube un DESPUÉS, la sección «Fotos» lo nombra («F01 Muro cocina–sala completo: antes y
   después (tareas 02, 09; H1, H2), por validar»). Si marcas terminada una tarea cuyo ANTES no tiene DESPUÉS, avisa.
 
@@ -499,9 +499,10 @@ Después de cambiar cualquier valor en `.env.local`: `deno task secretos`.
 Si cambias una semilla allá, cópiala aquí y vuelve a cargarla con `deno task crear-hoja --reemplazar <Pestaña>`.
 
 - `Tareas.csv`: las 46 tareas del cronograma v5 (00–42 y Z1–Z3 tentativas).
-- `fotos_antes.json`: catálogo de fotos ANTES con encuadre, tareas e hitos. Desde el 27 oct quedan 13 de las F01–F24
-  originales (F01, F02, F03, F04, F06, F09, F10, F11, F15, F16, F19, F21 y F23); una foto con «Otro nombre» sigue desde
-  F25 para no repetir un código viejo.
+- `fotos_antes.json`: catálogo de fotos ANTES con encuadre, tareas (las del cronograma v6) e hitos. Son 23: 13 de las
+  F01–F24 originales (F01, F02, F03, F04, F06, F09, F10, F11, F15, F16, F19, F21 y F23) y F25–F34, del 17 dic. «Como la
+  foto 48» se refiere a `01 Fotos y video/` del Drive de Carlos: para lo que ya se hizo, el ANTES es esa foto vieja y se
+  sube con `/antes`. Una foto con «Otro nombre» sigue desde F35 para no repetir un código.
 - `Gastos.csv` y `Pagos.csv`: lo pagado antes de la obra, con `cuenta_12M = no`.
 - `Productos.csv`: un producto por línea de cada factura, con `numero_factura` y `enlace_factura` para cruzarlo con
   `Gastos`. `producto` es el nombre legible y `descripcion_factura` la descripción tal como viene en la factura. Trae

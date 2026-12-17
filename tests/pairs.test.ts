@@ -131,15 +131,15 @@ Deno.test("ANTES por imprevisto del hermano: Carlos aprueba con tareas (propuest
   await processUpdate(inPhotos(BROTHER, { text: "Tubo roto en el baño social" }));
   assertStringIncludes(lastText(), "¿Por qué hace falta?");
   await processUpdate(inPhotos(BROTHER, { text: "Apareció al demoler" }));
-  assertStringIncludes(lastText(), "Guardé 1 foto de F25. Van 1 de 3.");
+  assertStringIncludes(lastText(), "Guardé 1 foto de F35. Van 1 de 3.");
   await processUpdate(pressPhotos(BROTHER, "ant:fin"));
   assertStringIncludes(
     lastTo(GROUP, PHOTOS_TOPIC),
-    "F25 · Tubo roto en el baño social quedó esperando la aprobación de Carlos.",
+    "F35 · Tubo roto en el baño social quedó esperando la aprobación de Carlos.",
   );
-  const [before] = filesIn("F25", "antes");
+  const [before] = filesIn("F35", "antes");
   assertEquals(before.appProperties, {
-    codigo: "F25",
+    codigo: "F35",
     nombre: "Tubo roto en el baño social",
     tipo: "antes",
     subido_por: "hermano",
@@ -149,9 +149,9 @@ Deno.test("ANTES por imprevisto del hermano: Carlos aprueba con tareas (propuest
   assert(sent.some((e) => e.method === "sendPhoto" && e.params.chat_id === String(CARLOS)));
   assertStringIncludes(
     lastTo(CARLOS),
-    "Tu hermano subió un ANTES por imprevisto:\n<b>F25 · Tubo roto en el baño social</b>",
+    "Tu hermano subió un ANTES por imprevisto:\n<b>F35 · Tubo roto en el baño social</b>",
   );
-  assertEquals(buttons(), ["Aprobar|ant:a:F25", "Rechazar|ant:r:F25"]);
+  assertEquals(buttons(), ["Aprobar|ant:a:F35", "Rechazar|ant:r:F35"]);
 
   // Mientras no se apruebe, no sale para subir DESPUÉS.
   await processUpdate(inPhotos(BROTHER, { text: "/despues" }));
@@ -159,7 +159,7 @@ Deno.test("ANTES por imprevisto del hermano: Carlos aprueba con tareas (propuest
 
   // Carlos aprueba: Gemini propone (lo que no existe se descarta) y Carlos cambia por números.
   gemini.replies.push({ tasks: ["23", "99"] });
-  await processUpdate(tap(CARLOS, "ant:a:F25"));
+  await processUpdate(tap(CARLOS, "ant:a:F35"));
   assertStringIncludes(gemini.calls.at(-1)!.body.contents[0].parts[1].text, "Motivo: Apareció al demoler");
   assertStringIncludes(
     lastText(),
@@ -172,7 +172,7 @@ Deno.test("ANTES por imprevisto del hermano: Carlos aprueba con tareas (propuest
   assertEquals(before.appProperties!.tareas, "23,27");
   assertEquals(before.appProperties!.hitos, "H3"); // de la columna hito de Tareas
   assertEquals(before.appProperties!.estado, "sin después");
-  assertStringIncludes(lastTo(GROUP, PHOTOS_TOPIC), "Carlos aprobó el ANTES F25 · Tubo roto en el baño social.");
+  assertStringIncludes(lastTo(GROUP, PHOTOS_TOPIC), "Carlos aprobó el ANTES F35 · Tubo roto en el baño social.");
 
   // Otro que Carlos rechaza: queda en la papelera.
   await processUpdate(inPhotos(BROTHER, { text: "/antes" }));
@@ -180,10 +180,10 @@ Deno.test("ANTES por imprevisto del hermano: Carlos aprueba con tareas (propuest
   await processUpdate(inPhotos(BROTHER, { text: "Se vio hoy" }));
   await processUpdate(inPhotos(BROTHER, photo("p2")));
   await processUpdate(pressPhotos(BROTHER, "ant:fin"));
-  await processUpdate(tap(CARLOS, "ant:r:F26"));
-  assert(drive.find((f) => f.name === "F26 Grieta")!.trashed);
+  await processUpdate(tap(CARLOS, "ant:r:F36"));
+  assert(drive.find((f) => f.name === "F36 Grieta")!.trashed);
   assertEquals(lastTo(GROUP, PHOTOS_TOPIC), "Carlos no aprobó el ANTES «Grieta».");
-  await processUpdate(tap(CARLOS, "ant:a:F26"));
+  await processUpdate(tap(CARLOS, "ant:a:F36"));
   assertEquals(sent.filter((e) => e.method === "answerCallbackQuery").at(-1)!.params.text, "Ese ANTES ya se resolvió.");
 });
 
@@ -198,14 +198,14 @@ Deno.test("«Otro nombre» de Carlos: Gemini propone las tareas, Carlos confirma
   await processUpdate(tap(CARLOS, "ant:t:ok"));
   await processUpdate(message(CARLOS, photo("o1")));
   await processUpdate(tap(CARLOS, "ant:fin"));
-  const [before] = filesIn("F25", "antes");
-  assertEquals(folder("F25").name, "F25 Puerta del baño social");
+  const [before] = filesIn("F35", "antes");
+  assertEquals(folder("F35").name, "F35 Puerta del baño social");
   assertEquals([before.appProperties!.tareas, before.appProperties!.hitos, before.appProperties!.estado], [
     "22,27",
     "H3",
     "sin después",
   ]);
-  assertStringIncludes(lastText(), "Listo: F25 · Puerta del baño social quedó con 1 foto ANTES.");
+  assertStringIncludes(lastText(), "Listo: F35 · Puerta del baño social quedó con 1 foto ANTES.");
 });
 
 Deno.test("el reporte nombra los pares del día y avisa si una tarea terminada no tiene DESPUÉS", async () => {
