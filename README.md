@@ -506,7 +506,9 @@ Si cambias una semilla allá, cópiala aquí y vuelve a cargarla con `deno task 
 - `Productos.csv`: un producto por línea de cada factura, con `numero_factura` y `enlace_factura` para cruzarlo con
   `Gastos`. `producto` es el nombre legible y `descripcion_factura` la descripción tal como viene en la factura. Trae
   los 38 productos de las 4 facturas reales (leídos de los PDF; cada factura suma su total). `valor_total` es lo pagado
-  por la línea (con IVA y descuento) y `valor_unitario` es `valor_total / cantidad`.
+  por la línea (con IVA y descuento) y `valor_unitario` es `valor_total / cantidad`. `producto_normalizado` y
+  `categoria` son para el análisis de gastos: el mismo producto con un solo nombre y una de 14 categorías (Drywall y
+  cielo raso, Plomería y grifería, etc.). Se llenan aparte; el bot todavía no las escribe.
 - `facturas_esperadas.csv`: los valores de las 4 facturas reales para la fase 2.
 - `Reportes.csv`: solo encabezados. Una fila por día: resumen, tareas terminadas (`02-05`), avance de la obra contra el
   cronograma (`avance_obra_pct`, `avance_esperado_pct`, `desvio_pct`, ponderados por los días de cada tarea), lo que
