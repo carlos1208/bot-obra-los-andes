@@ -35,7 +35,7 @@ Deno.test("Config de las semillas", () => {
   assertEquals(cfg.fecha_inicio, "2026-10-26");
   assertEquals(cfg.entrega_sin_zocalos, "2026-12-18");
   assertEquals(cfg.entrega_con_zocalos, "2026-12-23");
-  assertEquals(cfg.festivos, ["2026-11-02", "2026-11-16", "2026-12-08"]);
+  assertEquals(cfg.festivos, ["2026-11-02", "2026-11-16", "2026-12-08", "2026-12-25", "2027-01-01", "2027-01-11"]);
   assertEquals(cfg.dias_laborales, [1, 2, 3, 4, 5, 6]);
   assertEquals(cfg.hermano_ve_dinero, false);
   assertEquals(cfg.hora_objetivos_lunes, "07:00");

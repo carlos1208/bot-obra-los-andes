@@ -71,6 +71,7 @@ const TABS = [
   "Productos",
   "Pagos",
   "Presupuesto",
+  "Trabajadores",
 ];
 export async function resetSheet(): Promise<void> {
   for (const t of TABS) sheet[t] = parse(await Deno.readTextFile(new URL(`../semillas/${t}.csv`, import.meta.url)));

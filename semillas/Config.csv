@@ -7,7 +7,7 @@ compras_sin_factura_por_dia,1,Máximo de compras sin factura en un mismo día
 fecha_inicio,2026-10-26,
 entrega_sin_zocalos,2026-12-18,
 entrega_con_zocalos,2026-12-23,
-festivos,"2026-11-02,2026-11-16,2026-12-08",
+festivos,"2026-11-02,2026-11-16,2026-12-08,2026-12-25,2027-01-01,2027-01-11",
 dias_laborales,lun-sáb,
 zona_horaria,America/Bogota,
 hora_objetivos_lunes,07:00,

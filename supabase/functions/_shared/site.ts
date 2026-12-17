@@ -1,6 +1,6 @@
 // Reglas de la obra. Todo se calcula con filas leídas de la hoja en ese momento.
 
-import { addDays, cellDate, cellNumber, daysBetween, isYes, normalize, weekday } from "./format.ts";
+import { addDays, cellDate, cellNumber, daysBetween, isYes, normalize, shortDate, weekday } from "./format.ts";
 
 /** Fila de una pestaña: columna → valor, más el número de fila en la hoja. */
 export type Row = Record<string, unknown> & { _row: number };
@@ -129,6 +129,42 @@ export function isHoliday(iso: string, cfg: Config): boolean {
 
 export function isWorkDay(iso: string, cfg: Config): boolean {
   return cfg.dias_laborales.includes(weekday(iso)) && !isHoliday(iso, cfg);
+}
+
+/** Semana de pago: de lunes a sábado, con los festivos que caen en ella. */
+export interface PayWeek {
+  monday: string;
+  saturday: string;
+  holidays: string[];
+}
+
+export function payWeek(monday: string, cfg: Config): PayWeek {
+  const days = [0, 1, 2, 3, 4, 5].map((i) => addDays(monday, i));
+  return { monday, saturday: days[5], holidays: days.filter((d) => isHoliday(d, cfg)) };
+}
+
+/** "9–14 nov" o "30 nov–5 dic". */
+export function weekLabel(w: PayWeek): string {
+  const [, d1, m1] = shortDate(w.monday).split(" ");
+  const [, d2, m2] = shortDate(w.saturday).split(" ");
+  return m1 === m2 ? `${d1}–${d2} ${m2}` : `${d1} ${m1}–${d2} ${m2}`;
+}
+
+/** "Pago semanal (16–21 nov, festivo lun 16)": así se escribe en Pagos y así se reconoce una semana ya pagada. */
+export function weeklyConcept(w: PayWeek): string {
+  const days = w.holidays.map((h) => shortDate(h).split(" ").slice(0, 2).join(" "));
+  const note = days.length ? `, ${days.length > 1 ? "festivos" : "festivo"} ${days.join(" y ")}` : "";
+  return `Pago semanal (${weekLabel(w)}${note})`;
+}
+
+/** Ya hay en Pagos un pago semanal de esa semana para esa persona. */
+export function weekPaid(payments: Row[], payee: string, w: PayWeek): boolean {
+  const prefix = `Pago semanal (${weekLabel(w)}`;
+  return payments.some((r) => {
+    const concept = text(r.concepto);
+    return normalize(r.a_quien) === normalize(payee) && concept.startsWith(prefix) &&
+      /^[),]/.test(concept.slice(prefix.length));
+  });
 }
 
 /** Lunes de la semana (lun–dom) a la que pertenece la fecha. */
@@ -305,9 +341,12 @@ export const PAYEES = [
   "Caja menor",
 ];
 
-/** La lista de PAYEES más los nombres que ya están en Pagos. */
-export function payeesOf(payments: Row[]): string[] {
-  const names = [...PAYEES];
+/** Trabajadores y contratistas, más la lista de PAYEES y los nombres que ya están en Pagos. */
+export function payeesOf(payments: Row[], workers: Worker[] = []): string[] {
+  const names: string[] = [];
+  for (const name of [...workers.map((w) => w.nombre), ...PAYEES]) {
+    if (!names.some((n) => normalize(n) === normalize(name))) names.push(name);
+  }
   for (const r of payments) {
     const name = text(r.a_quien);
     if (name && !names.some((n) => normalize(n) === normalize(name))) names.push(name);
@@ -316,6 +355,43 @@ export function payeesOf(payments: Row[]): string[] {
 }
 
 export const isPettyCash = (payee: unknown) => normalize(payee) === "caja menor";
+
+/** Una fila de la pestaña Trabajadores: a quién se le paga mano de obra o un servicio. */
+export interface Worker {
+  nombre: string;
+  /** pago_semanal; 0 si no cobra por semana. */
+  semanal: number;
+  /** pago_semana_festivo; si está vacío, el semanal. */
+  festivo: number;
+  capitulo: string;
+  cuenta12M: boolean;
+}
+
+/** Trabajadores de la hoja. Si la pestaña está vacía, la lista de PAYEES sin pago semanal. */
+export function readWorkers(rows: Row[]): Worker[] {
+  const workers: Worker[] = [];
+  const named = rows.filter((r) => text(r.nombre));
+  const source = named.length ? named : PAYEES.filter((p) => !isPettyCash(p)).map((nombre) => ({ nombre }));
+  for (const r of source as Record<string, unknown>[]) {
+    const nombre = text(r.nombre);
+    if (isPettyCash(nombre) || workers.some((w) => normalize(w.nombre) === normalize(nombre))) continue;
+    const semanal = cellNumber(r.pago_semanal);
+    workers.push({
+      nombre,
+      semanal,
+      festivo: cellNumber(r.pago_semana_festivo) || semanal,
+      capitulo: text(r.capitulo),
+      cuenta12M: text(r.cuenta_12M) ? isYes(r.cuenta_12M) : !isResident(nombre),
+    });
+  }
+  return workers;
+}
+
+export const findWorker = (workers: Worker[], name: unknown): Worker | undefined =>
+  workers.find((w) => normalize(w.nombre) === normalize(name));
+
+/** Valor de una semana: el de semana con festivo si cae alguno entre lunes y sábado. */
+export const weeklyAmount = (w: Worker, week: PayWeek): number => week.holidays.length ? w.festivo : w.semanal;
 
 /** El residente de obra (el hermano de Carlos): su salario semanal no cuenta en los 12 M. */
 export const isResident = (payee: unknown) => normalize(payee) === "residente de obra";

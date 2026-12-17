@@ -101,7 +101,7 @@ llenos sin mostrarlos.
 1. Crea una hoja de cálculo vacía en tu Drive, por ejemplo «Obra Los Andes – datos».
 2. Compártela con el correo de la cuenta de servicio como **Editor**.
 3. Copia el id de la URL (`/spreadsheets/d/<ESTE>/edit`) en `SHEET_ID`.
-4. Corre `deno task crear-hoja`. Crea las 9 pestañas, congela la fila 1, da formato de pesos y fechas, y agrega las
+4. Corre `deno task crear-hoja`. Crea las pestañas, congela la fila 1, da formato de pesos y fechas, y agrega las
    fórmulas de `Presupuesto` (`gastado`, `saldo`) y de `Hitos` (`valor_a_pagar`). Deja la hoja en español de Colombia y
    en hora de Bogotá.
 
@@ -267,7 +267,18 @@ una reposición de caja menor o una pregunta.
    a las facturas.
 3. **«Marcar H2 cumplido»** (texto exacto, sin Gemini, solo si lo escribes): muestra el criterio del hito; «Cambiar
    fecha» o «Sí, guardar» pone `fecha_cumplido`.
-4. **Tres consultas:**
+4. **Menú de pagos (`/pago`)**, como el de las facturas. Usa la pestaña `Trabajadores` (nombre, pago_semanal,
+   pago_semana_festivo, capitulo, cuenta_12M); si no la tienes, `deno task crear-hoja` la agrega.
+   - `/pago` muestra un botón por trabajador, «➕ Agregar trabajador» y «Reponer caja menor». Escribir o dictar el pago
+     también sirve en ese momento.
+   - Albañil: «Semana 14–19 dic: $350.000» y la semana anterior; con festivo dice «festivo» y trae 300.000. Una semana
+     que ya está en `Pagos` sale con ✓. Después, el medio con botones (o «Otro (escribir)») y la vista previa de
+     siempre. El concepto queda como «Pago semanal (7–12 dic, festivo mar 8)».
+   - «Adelanto» y «Otro concepto» piden el valor escrito.
+   - «➕ Agregar trabajador»: nombre, pago por semana («No cobra por semana» si no aplica), valor con festivo («Lo
+     mismo») y capítulo (o «No cuenta en los 12 M»). Queda una fila en `Trabajadores` y sigue con su pago.
+   - «Reponer caja menor» ofrece el valor de las facturas sin reponer.
+5. **Tres consultas:**
    - Tú: «¿cuánto queda de los 12 M?» y «¿qué debe llegar hoy?». La respuesta termina con «Dato de la hoja, hh:mm».
    - Tu hermano, por su privado: «¿cuánto se le ha pagado al albañil?» → «Eso lo ve solo Carlos.»
      (`hermano_ve_dinero = no`). Sí le responde lo que no es dinero («¿qué toca esta semana?»).
