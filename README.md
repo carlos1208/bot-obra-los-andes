@@ -267,17 +267,16 @@ una reposición de caja menor o una pregunta.
    a las facturas.
 3. **«Marcar H2 cumplido»** (texto exacto, sin Gemini, solo si lo escribes): muestra el criterio del hito; «Cambiar
    fecha» o «Sí, guardar» pone `fecha_cumplido`.
-4. **Menú de pagos (`/pago`)**, como el de las facturas. Usa la pestaña `Trabajadores` (nombre, pago_semanal,
-   pago_semana_festivo, capitulo, cuenta_12M); si no la tienes, `deno task crear-hoja` la agrega.
+4. **Menú de pagos (`/pago`)**, como el de las facturas. Usa la pestaña `Trabajadores` (nombre, capitulo, cuenta_12M);
+   si no la tienes, `deno task crear-hoja` la agrega.
    - `/pago` muestra un botón por trabajador, «➕ Agregar trabajador» y «Reponer caja menor». Escribir o dictar el pago
      también sirve en ese momento.
-   - Albañil: «Semana 14–19 dic: $350.000» y la semana anterior; con festivo dice «festivo» y trae 300.000. Una semana
-     que ya está en `Pagos` sale con ✓. Después, el medio con botones (o «Otro (escribir)») y la vista previa de
-     siempre. El concepto queda como «Pago semanal (7–12 dic, festivo mar 8)».
-   - «Adelanto» y «Otro concepto» piden el valor escrito.
-   - «➕ Agregar trabajador»: nombre, pago por semana («No cobra por semana» si no aplica), valor con festivo («Lo
-     mismo») y capítulo (o «No cuenta en los 12 M»). Queda una fila en `Trabajadores` y sigue con su pago.
-   - «Reponer caja menor» ofrece el valor de las facturas sin reponer.
+   - Eliges a quién, escribes cuánto y tocas el concepto («Pago semanal», «Adelanto») o lo escribes. La fecha es la del
+     día en que lo registras (se corrige en la vista previa si hace falta). No hay valores fijos: si una semana no se
+     paga o se paga de más, se registra lo que fue.
+   - «➕ Agregar trabajador»: nombre y capítulo (o «No cuenta en los 12 M»). Queda una fila en `Trabajadores` y sigue
+     con su pago.
+   - «Reponer caja menor» muestra las facturas sin reponer y pide el valor.
 5. **Tres consultas:**
    - Tú: «¿cuánto queda de los 12 M?» y «¿qué debe llegar hoy?». La respuesta termina con «Dato de la hoja, hh:mm».
    - Tu hermano, por su privado: «¿cuánto se le ha pagado al albañil?» → «Eso lo ve solo Carlos.»

@@ -227,117 +227,65 @@ Deno.test("/pago abre el menú; solo Carlos y solo por privado; escribir el pago
   assertStringIncludes(lastText(), "Guardé $300.000 a Drywall.\nDisponible de los 12 M: $11.700.000.");
 });
 
-Deno.test("menú: semana del albañil con festivo, medio y guardar; la semana pagada sale con ✓", async () => {
+Deno.test("menú: a quién, cuánto y concepto; la fecha es la de hoy y el valor es libre", async () => {
   await resetSheet();
   clearSent();
-  const before = clock.now;
-  clock.now = () => new Date("2026-11-07T15:00:00Z"); // sáb 7 nov; el lun 2 es festivo
-  try {
-    await processUpdate(message(CARLOS, { text: "/pago" }));
-    await processUpdate(tap(CARLOS, "pag:w:0"));
-    assertEquals(lastText(), "<b>Pago a Albañil</b>\n¿Qué le pagas?");
-    assertEquals(buttons(), [
-      "Semana 2–7 nov, festivo: $300.000|pag:s:0",
-      "Semana 26–31 oct: $350.000|pag:s:1",
-      "Adelanto|pag:ad",
-      "Otro concepto|pag:oc",
-      "Volver|pag:menu",
-      "Cancelar|pag:x",
-    ]);
-    // Un botón de otro paso ya no sirve.
-    await processUpdate(tap(CARLOS, "pag:ok"));
-    assertEquals(rowsOf("Pagos").length, 3);
+  await processUpdate(message(CARLOS, { text: "/pago" }));
+  await processUpdate(tap(CARLOS, "pag:w:0"));
+  assertEquals(lastText(), "<b>Pago a Albañil</b>\n¿Cuánto? Escribe el valor. Por ejemplo: 350.000 o 350 mil.");
+  assertEquals(buttons(), ["Volver|pag:menu", "Cancelar|pag:x"]);
+  // Un botón de otro paso ya no sirve.
+  await processUpdate(tap(CARLOS, "pag:ok"));
+  assertEquals(rowsOf("Pagos").length, 3);
 
-    await processUpdate(tap(CARLOS, "pag:s:0"));
-    assertEquals(
-      lastText(),
-      "<b>Pago a Albañil</b>\nConcepto: Pago semanal (2–7 nov, festivo lun 2)\nValor: $300.000\n¿Por qué medio?",
-    );
-    assertEquals(buttons(), [
-      "Efectivo|pag:m:0",
-      "Nequi|pag:m:1",
-      "Daviplata|pag:m:2",
-      "Transferencia|pag:m:3",
-      "Otro (escribir)|pag:mt",
-      "Cancelar|pag:x",
-    ]);
-    await processUpdate(tap(CARLOS, "pag:m:1"));
-    assertStringIncludes(
-      lastText(),
-      "<b>Pago</b>\nA quién: Albañil\nConcepto: Pago semanal (2–7 nov, festivo lun 2)\nValor: $300.000\n" +
-        "Medio: Nequi\nFecha: sáb 7 nov\nCapítulo: Albañil (jornal semanal)\nCuenta en los 12 M: sí",
-    );
-    assertEquals(rowsOf("Pagos").length, 3); // nada escrito todavía
-    await processUpdate(tap(CARLOS, "pag:ok"));
-    const pago = rowsOf("Pagos").at(-1)!;
-    assertEquals(
-      [pago.fecha, pago.a_quien, pago.concepto, pago.capitulo, pago.valor, pago.medio, pago.cuenta_12M],
-      [
-        "2026-11-07",
-        "Albañil",
-        "Pago semanal (2–7 nov, festivo lun 2)",
-        "Albañil (jornal semanal)",
-        300000,
-        "Nequi",
-        "sí",
-      ],
-    );
-    assertStringIncludes(lastText(), "Guardé $300.000 a Albañil.");
-
-    await processUpdate(message(CARLOS, { text: "/pago" }));
-    await processUpdate(tap(CARLOS, "pag:w:0"));
-    assertStringIncludes(lastText(), "✓ = esa semana ya está en Pagos.");
-    assertEquals(buttons().slice(0, 2), [
-      "Semana 2–7 nov, festivo: $300.000 ✓|pag:s:0",
-      "Semana 26–31 oct: $350.000|pag:s:1",
-    ]);
-    await processUpdate(tap(CARLOS, "pag:menu"));
-    assertStringIncludes(lastText(), "¿A quién le pagas?");
-    await processUpdate(tap(CARLOS, "pag:x"));
-    assertEquals(lastText(), "Cancelado. No guardé nada.");
-    assertEquals(rowsOf("Pagos").length, 4);
-  } finally {
-    clock.now = before;
-  }
+  await processUpdate(message(CARLOS, { text: "cuánto?" }));
+  assertStringIncludes(lastText(), "No entendí el valor.");
+  const question = sent.length;
+  await processUpdate(message(CARLOS, { text: "420 mil" }));
+  // Se quitan los botones de la pregunta anterior.
+  assert(sent.slice(question).some((e) => e.method === "editMessageReplyMarkup"));
+  assertEquals(lastText(), "<b>Pago a Albañil</b>\nValor: $420.000\n¿Por qué concepto? Toca uno o escríbelo.");
+  assertEquals(buttons(), ["Pago semanal|pag:k:0", "Adelanto|pag:k:1", "Cancelar|pag:x"]);
+  await processUpdate(tap(CARLOS, "pag:k:0"));
+  assertStringIncludes(
+    lastText(),
+    "<b>Pago</b>\nA quién: Albañil\nConcepto: Pago semanal\nValor: $420.000\nMedio: —\nFecha: sáb 31 oct\n" +
+      "Capítulo: Albañil (jornal semanal)\nCuenta en los 12 M: sí",
+  );
+  assertEquals(buttons(), ["Sí, guardar|pag:ok", "Corregir campo|pag:c", "Cancelar|pag:x"]);
+  assertEquals(rowsOf("Pagos").length, 3); // nada escrito todavía
+  await processUpdate(tap(CARLOS, "pag:ok"));
+  const pago = rowsOf("Pagos").at(-1)!;
+  assertEquals(
+    [pago.fecha, pago.a_quien, pago.concepto, pago.capitulo, pago.valor, pago.medio, pago.cuenta_12M],
+    ["2026-10-31", "Albañil", "Pago semanal", "Albañil (jornal semanal)", 420000, "", "sí"],
+  );
+  assertStringIncludes(lastText(), "Guardé $420.000 a Albañil.");
 });
 
-Deno.test("menú: adelanto al residente con valor y medio escritos, fuera de los 12 M", async () => {
+Deno.test("menú: concepto escrito para el residente, fuera de los 12 M; «Volver» al menú", async () => {
   await resetSheet();
   clearSent();
   await processUpdate(message(CARLOS, { text: "/pago" }));
   await processUpdate(tap(CARLOS, "pag:w:1"));
-  assertEquals(buttons().slice(0, 2), ["Semana 26–31 oct: $225.000|pag:s:0", "Semana 19–24 oct: $225.000|pag:s:1"]);
-  await processUpdate(tap(CARLOS, "pag:ad"));
-  assertEquals(
-    lastText(),
-    "<b>Pago a Residente de obra</b>\nConcepto: Adelanto\nEscribe el valor. Por ejemplo: 200.000 o 200 mil.",
-  );
-  await processUpdate(message(CARLOS, { text: "cuánto?" }));
-  assertStringIncludes(lastText(), "No entendí el valor.");
-  const question = sent.length;
+  await processUpdate(tap(CARLOS, "pag:menu"));
+  assertStringIncludes(lastText(), "¿A quién le pagas?");
+  await processUpdate(tap(CARLOS, "pag:w:1"));
   await processUpdate(message(CARLOS, { text: "100 mil" }));
-  // Se quitan los botones de la pregunta anterior.
-  assert(sent.slice(question).some((e) => e.method === "editMessageReplyMarkup"));
-  assertEquals(
-    lastText(),
-    "<b>Pago a Residente de obra</b>\nConcepto: Adelanto\nValor: $100.000\n¿Por qué medio?",
-  );
-  await processUpdate(tap(CARLOS, "pag:mt"));
-  assertStringIncludes(lastText(), "Escribe el medio de pago");
-  await processUpdate(message(CARLOS, { text: "Bancolombia" }));
+  await processUpdate(message(CARLOS, { text: "Transporte del jueves" }));
   const preview = lastText();
-  assertStringIncludes(preview, "Medio: Bancolombia");
+  assertStringIncludes(preview, "A quién: Residente de obra\nConcepto: Transporte del jueves\nValor: $100.000");
   assertStringIncludes(preview, "Cuenta en los 12 M: no (salario del residente)");
   assert(!preview.includes("Capítulo"));
   await processUpdate(tap(CARLOS, "pag:ok"));
   const pago = rowsOf("Pagos").at(-1)!;
   assertEquals(
-    [pago.a_quien, pago.concepto, pago.capitulo, pago.valor, pago.medio, pago.cuenta_12M],
-    ["Residente de obra", "Adelanto", "", 100000, "Bancolombia", "no"],
+    [pago.a_quien, pago.concepto, pago.capitulo, pago.valor, pago.cuenta_12M],
+    ["Residente de obra", "Transporte del jueves", "", 100000, "no"],
   );
 });
 
-Deno.test("menú: agregar trabajador (con y sin pago semanal) y pagarle", async () => {
+Deno.test("menú: agregar trabajador (con capítulo o fuera de los 12 M) y pagarle", async () => {
   await resetSheet();
   clearSent();
   await processUpdate(message(CARLOS, { text: "/pago" }));
@@ -347,13 +295,10 @@ Deno.test("menú: agregar trabajador (con y sin pago semanal) y pagarle", async 
     "<b>Trabajador nuevo</b>\nEscribe el nombre o el oficio. Por ejemplo: «Electricista» o «Pintor Juan».",
   );
   await processUpdate(message(CARLOS, { text: "electricista" }));
-  assertStringIncludes(lastText(), "<b>Trabajador nuevo: Electricista</b>\n¿Cuánto se le paga por semana?");
-  assertEquals(buttons(), ["No cobra por semana|pag:nw", "Cancelar|pag:x"]);
-  await processUpdate(message(CARLOS, { text: "280 mil" }));
-  assertStringIncludes(lastText(), "Por semana: $280.000.\n¿Y una semana con festivo?");
-  assertEquals(buttons(), ["Lo mismo: $280.000|pag:nf", "Cancelar|pag:x"]);
-  await processUpdate(message(CARLOS, { text: "240 mil" }));
-  assertStringIncludes(lastText(), "Por semana: $280.000; con festivo: $240.000.");
+  assertEquals(
+    lastText(),
+    "<b>Trabajador nuevo: Electricista</b>\n¿En qué capítulo del presupuesto va lo que se le pague?",
+  );
   assert(buttons().includes("Materiales de obra y pintura|pag:nc:8"));
   assert(buttons().includes("No cuenta en los 12 M|pag:nc:no"));
   assert(!buttons().some((b) => b.startsWith("Pagado antes")));
@@ -361,24 +306,20 @@ Deno.test("menú: agregar trabajador (con y sin pago semanal) y pagarle", async 
   await processUpdate(tap(CARLOS, "pag:nc:8"));
   const nuevo = rowsOf("Trabajadores").at(-1)!;
   assertEquals(
-    [nuevo.nombre, nuevo.pago_semanal, nuevo.pago_semana_festivo, nuevo.capitulo, nuevo.cuenta_12M],
-    ["Electricista", 280000, 240000, "Materiales de obra y pintura", "sí"],
+    [nuevo.nombre, nuevo.capitulo, nuevo.cuenta_12M],
+    ["Electricista", "Materiales de obra y pintura", "sí"],
   );
-  assertStringIncludes(lastText(), "✅ Agregué a Electricista a Trabajadores.\n\n<b>Pago a Electricista</b>");
-  assertEquals(buttons()[0], "Semana 26–31 oct: $280.000|pag:s:0");
-  await processUpdate(tap(CARLOS, "pag:oc"));
-  await processUpdate(message(CARLOS, { text: "Instalación de tomas" }));
-  assertStringIncludes(lastText(), "Concepto: Instalación de tomas\nEscribe el valor.");
+  assertStringIncludes(lastText(), "✅ Agregué a Electricista a Trabajadores.\n\n<b>Pago a Electricista</b>\n¿Cuánto?");
   await processUpdate(message(CARLOS, { text: "90 mil" }));
-  await processUpdate(tap(CARLOS, "pag:m:0"));
+  await processUpdate(message(CARLOS, { text: "Instalación de tomas" }));
   assertStringIncludes(lastText(), "Capítulo: Materiales de obra y pintura\nCuenta en los 12 M: sí");
   await processUpdate(tap(CARLOS, "pag:ok"));
   assertEquals(
-    [rowsOf("Pagos").at(-1)!.a_quien, rowsOf("Pagos").at(-1)!.medio, rowsOf("Pagos").at(-1)!.cuenta_12M],
-    ["Electricista", "Efectivo", "sí"],
+    [rowsOf("Pagos").at(-1)!.a_quien, rowsOf("Pagos").at(-1)!.concepto, rowsOf("Pagos").at(-1)!.cuenta_12M],
+    ["Electricista", "Instalación de tomas", "sí"],
   );
 
-  // Sale en el menú; uno que ya existe no se repite; uno sin pago semanal y fuera de los 12 M.
+  // Sale en el menú; uno que ya existe no se repite; uno fuera de los 12 M.
   await processUpdate(message(CARLOS, { text: "/pago" }));
   assert(buttons().includes("Electricista|pag:w:8"));
   await processUpdate(tap(CARLOS, "pag:new"));
@@ -387,15 +328,11 @@ Deno.test("menú: agregar trabajador (con y sin pago semanal) y pagarle", async 
   await processUpdate(tap(CARLOS, "pag:menu"));
   await processUpdate(tap(CARLOS, "pag:new"));
   await processUpdate(message(CARLOS, { text: "Ayudante" }));
-  await processUpdate(tap(CARLOS, "pag:nw"));
-  assertStringIncludes(lastText(), "Sin pago semanal.");
   await processUpdate(tap(CARLOS, "pag:nc:no"));
   assertEquals(rowsOf("Trabajadores").length, 10);
   assertEquals(rowsOf("Trabajadores").at(-1)!.cuenta_12M, "no");
-  assertEquals(buttons().slice(0, 2), ["Adelanto|pag:ad", "Otro concepto|pag:oc"]);
-  await processUpdate(tap(CARLOS, "pag:ad"));
   await processUpdate(message(CARLOS, { text: "50 mil" }));
-  await processUpdate(tap(CARLOS, "pag:m:0"));
+  await processUpdate(tap(CARLOS, "pag:k:1"));
   const preview = lastText();
   assertStringIncludes(preview, "A quién: Ayudante\nConcepto: Adelanto\nValor: $50.000");
   assertStringIncludes(preview, "Cuenta en los 12 M: no");
@@ -404,7 +341,7 @@ Deno.test("menú: agregar trabajador (con y sin pago semanal) y pagarle", async 
   assertEquals(rowsOf("Pagos").at(-1)!.cuenta_12M, "no");
 });
 
-Deno.test("menú: reponer caja menor con lo de las facturas sin reponer", async () => {
+Deno.test("menú: reponer caja menor muestra las facturas sin reponer y el valor se escribe", async () => {
   await resetSheet();
   clearSent();
   addExpense({ fecha: "2026-10-29", proveedor: "Depósito", valor: 35000, medio_pago: "caja menor", cuenta_12M: "sí" });
@@ -412,13 +349,11 @@ Deno.test("menú: reponer caja menor con lo de las facturas sin reponer", async 
   await processUpdate(tap(CARLOS, "pag:rep"));
   assertEquals(
     lastText(),
-    "<b>Reposición de caja menor</b>\nFacturas sin reponer: $35.000.\nToca el valor o escribe otro.",
+    "<b>Reposición de caja menor</b>\nFacturas sin reponer: $35.000.\n" +
+      "¿Cuánto? Escribe el valor. Por ejemplo: 350.000 o 350 mil.",
   );
-  assertEquals(buttons(), ["Reponer $35.000|pag:rv", "Cancelar|pag:x"]);
-  await processUpdate(tap(CARLOS, "pag:rv"));
-  assertEquals(lastText(), "<b>Reposición de caja menor</b>\nValor: $35.000\n¿Por qué medio?");
-  await processUpdate(tap(CARLOS, "pag:m:0"));
-  assertStringIncludes(lastText(), "<b>Reposición de caja menor</b>\nValor: $35.000\nMedio: Efectivo");
+  await processUpdate(message(CARLOS, { text: "35 mil" }));
+  assertStringIncludes(lastText(), "<b>Reposición de caja menor</b>\nValor: $35.000\nMedio: —");
   await processUpdate(tap(CARLOS, "pag:ok"));
   const pago = rowsOf("Pagos").at(-1)!;
   assertEquals([pago.a_quien, pago.concepto, pago.valor, pago.cuenta_12M], [

@@ -1,9 +1,9 @@
-nombre,pago_semanal,pago_semana_festivo,capitulo,cuenta_12M
-Albañil,350000,300000,Albañil (jornal semanal),sí
-Residente de obra,225000,200000,,no
-Carpintero,,,,sí
-Drywall,,,Drywall,sí
-Aluminio y vidrio,,,Ventana y montaje de divisiones,sí
-Pulidor,,,Limpieza y brillado del piso,sí
-Gases del Caribe,,,Gases del Caribe,sí
-Triple A,,,Triple A y agua provisional,sí
+nombre,capitulo,cuenta_12M
+Albañil,Albañil (jornal semanal),sí
+Residente de obra,,no
+Carpintero,,sí
+Drywall,Drywall,sí
+Aluminio y vidrio,Ventana y montaje de divisiones,sí
+Pulidor,Limpieza y brillado del piso,sí
+Gases del Caribe,Gases del Caribe,sí
+Triple A,Triple A y agua provisional,sí

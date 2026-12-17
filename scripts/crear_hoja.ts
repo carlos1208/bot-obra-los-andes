@@ -37,8 +37,6 @@ const MONEY_COLUMNS = new Set([
   "saldo_caja_menor",
   "valor_unitario",
   "valor_total",
-  "pago_semanal",
-  "pago_semana_festivo",
 ]);
 const DATE_COLUMNS = new Set([
   "fecha",

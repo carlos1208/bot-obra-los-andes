@@ -1,7 +1,7 @@
 // Pagos (solo Carlos, por su privado). /pago abre un menú, como el de las facturas: a quién (pestaña Trabajadores),
-// qué (la semana con su valor según los festivos, un adelanto u otro concepto), valor y medio → vista previa →
-// «Sí, guardar» o «Corregir campo». Desde el menú se agrega un trabajador nuevo (nombre, pago por semana y
-// capítulo) o se repone la caja menor. También sirve escribir o dictar el pago: Gemini lo lee y va a la vista previa.
+// cuánto (escrito) y por qué concepto (botón o escrito) → vista previa → «Sí, guardar» o «Corregir campo». La fecha
+// es la del día en que se registra. Desde el menú se agrega un trabajador nuevo (nombre y capítulo) o se repone la
+// caja menor. También sirve escribir o dictar el pago: Gemini lo lee y va a la vista previa.
 // Nada se escribe en Pagos hasta «Sí, guardar». El pago no se liga a un hito: los hitos son control de avance.
 // La reposición de caja menor va a Pagos con a_quien = Caja menor y cuenta_12M = no, y responde con el arqueo:
 // efectivo esperado + facturas sin reponer = fondo_caja_menor. Quien no cuenta en los 12 M (el residente de obra o
@@ -10,7 +10,6 @@
 import { claimStep, deleteSession, readSession, saveSession, type Session } from "../../_shared/db.ts";
 import type { PrivateMessage } from "../../_shared/extractors.ts";
 import {
-  addDays,
   escapeHtml,
   formatPesos,
   normalize,
@@ -27,20 +26,14 @@ import {
   isPettyCash,
   isResident,
   masonPaid,
-  mondayOf,
   PAYEES,
   payeesOf,
-  payWeek,
   pettyCashBalance,
   pettyCashToRefill,
   readConfig,
   readWorkers,
   residentPaid,
   type Row,
-  weekLabel,
-  weeklyAmount,
-  weeklyConcept,
-  weekPaid,
   type Worker,
 } from "../../_shared/site.ts";
 import { answerCallback, editKeyboard, editMessageText, type Keyboard } from "../../_shared/telegram.ts";
@@ -53,7 +46,8 @@ export const FLOW = "pago";
 
 const REFILL_CONCEPT = "Reposición de caja menor";
 const EXAMPLE = "«le pagué 700 mil al albañil por Nequi» o «repuse 230 mil de caja menor»";
-const METHODS = ["Efectivo", "Nequi", "Daviplata", "Transferencia"];
+/** Conceptos frecuentes; cualquier otro se escribe. */
+const CONCEPTS = ["Pago semanal", "Adelanto"];
 /** Capítulo que solo clasifica lo pagado antes: no se ofrece para un trabajador nuevo. */
 const BEFORE_12M = "Pagado antes de los 12 M";
 const CANCEL: Keyboard = [[button("Cancelar", "pag:x")]];
@@ -89,8 +83,6 @@ interface Draft {
 /** Trabajador nuevo mientras se llena. */
 interface NewWorker {
   nombre: string;
-  semanal: number;
-  festivo: number;
 }
 
 interface Data extends FlowBase {
@@ -98,8 +90,6 @@ interface Data extends FlowBase {
   field?: Field;
   /** Nombres de los botones de «A quién», en el orden en que se mostraron. */
   names?: string[];
-  /** Lunes de las semanas que se ofrecieron. */
-  weeks?: string[];
   worker?: NewWorker;
   /** El pago no cuenta en los 12 M (se calcula al mostrar la vista previa). */
   outside?: boolean;
@@ -172,7 +162,7 @@ function heading(d: Draft): string[] {
   ];
 }
 
-/** Eligió a quién: borrador con el capítulo del trabajador y la pregunta de qué se le paga. */
+/** Eligió a quién: borrador con el capítulo del trabajador y la pregunta de cuánto. */
 async function pickWorker(ctx: Context, name: string, editId?: number, notice?: string): Promise<void> {
   const sheet = await readSheet();
   const worker = findWorker(readWorkers(sheet.Trabajadores), name);
@@ -185,53 +175,27 @@ async function pickWorker(ctx: Context, name: string, editId?: number, notice?: 
     chapter: "",
   };
   if (counts12M(d, sheet) && worker) d.chapter = worker.capitulo;
-  await askWhat(ctx, d, sheet, editId, notice);
+  await askAmount(ctx, d, editId, { notice });
 }
 
-/** Qué se le paga: la semana actual y la anterior (si cobra por semana), un adelanto u otro concepto. */
-async function askWhat(ctx: Context, d: Draft, sheet: Sheet, editId?: number, notice?: string): Promise<void> {
-  const worker = findWorker(readWorkers(sheet.Trabajadores), d.payee);
-  const cfg = readConfig(sheet.Config);
-  const rows: Keyboard = [];
-  const weeks: string[] = [];
-  let anyPaid = false;
-  if (worker?.semanal) {
-    const monday = mondayOf(todayISO());
-    for (const m of [monday, addDays(monday, -7)]) {
-      const week = payWeek(m, cfg);
-      const paid = weekPaid(sheet.Pagos, worker.nombre, week);
-      anyPaid ||= paid;
-      const holiday = week.holidays.length ? ", festivo" : "";
-      const label = `Semana ${weekLabel(week)}${holiday}: ${formatPesos(weeklyAmount(worker, week))}${
-        paid ? " ✓" : ""
-      }`;
-      rows.push([button(label, `pag:s:${weeks.length}`)]);
-      weeks.push(m);
-    }
-  }
-  rows.push([button("Adelanto", "pag:ad"), button("Otro concepto", "pag:oc")]);
-  rows.push([button("Volver", "pag:menu"), button("Cancelar", "pag:x")]);
+/** Cuánto: se escribe. «Volver» regresa al menú. */
+async function askAmount(
+  ctx: Context,
+  d: Draft,
+  editId?: number,
+  extra: { notice?: string; info?: string } = {},
+): Promise<void> {
   const text = [
-    ...(notice ? [notice, ""] : []),
+    ...(extra.notice ? [extra.notice, ""] : []),
     ...heading(d),
-    "¿Qué le pagas?",
-    ...(anyPaid ? ["✓ = esa semana ya está en Pagos."] : []),
+    ...(extra.info ? [extra.info] : []),
+    "¿Cuánto? Escribe el valor. Por ejemplo: 350.000 o 350 mil.",
   ].join("\n");
-  const msg = await show(ctx, text, rows, editId);
-  await save(ctx, "que", { draft: d, weeks, msg });
+  const rows: Keyboard = [[button("Volver", "pag:menu"), button("Cancelar", "pag:x")]];
+  await save(ctx, "valor", { draft: d, msg: await show(ctx, text, rows, editId) });
 }
 
-async function askConcept(ctx: Context, d: Draft, editId: number): Promise<void> {
-  const text = [...heading(d), "Escribe el concepto. Por ejemplo: «Instalación de la ventana»."].join("\n");
-  await save(ctx, "concepto", { draft: d, msg: await show(ctx, text, CANCEL, editId) });
-}
-
-async function askAmount(ctx: Context, d: Draft, editId?: number): Promise<void> {
-  const text = [...heading(d), "Escribe el valor. Por ejemplo: 200.000 o 200 mil."].join("\n");
-  await save(ctx, "valor", { draft: d, msg: await show(ctx, text, CANCEL, editId) });
-}
-
-/** Reposición de caja menor: sugiere lo de las facturas sin reponer. */
+/** Reposición de caja menor: muestra las facturas sin reponer y pide el valor. */
 async function askRefill(ctx: Context, editId: number): Promise<void> {
   const sheet = await readSheet();
   const toRefill = pettyCashToRefill(readConfig(sheet.Config), sheet.Gastos, sheet.Pagos);
@@ -243,28 +207,17 @@ async function askRefill(ctx: Context, editId: number): Promise<void> {
     date: todayISO(),
     chapter: "",
   };
-  const text = [
-    ...heading(d),
-    `Facturas sin reponer: ${formatPesos(toRefill)}.`,
-    toRefill > 0 ? "Toca el valor o escribe otro." : "Escribe el valor.",
-  ].join("\n");
-  const rows = toRefill > 0 ? [[button(`Reponer ${formatPesos(toRefill)}`, "pag:rv")], ...CANCEL] : CANCEL;
-  await save(ctx, "valor", { draft: d, msg: await show(ctx, text, rows, editId) });
+  await askAmount(ctx, d, editId, { info: `Facturas sin reponer: ${formatPesos(toRefill)}.` });
 }
 
-async function askMethod(ctx: Context, d: Draft, editId?: number): Promise<void> {
-  const rows: Keyboard = [];
-  for (let i = 0; i < METHODS.length; i += 2) {
-    rows.push(METHODS.slice(i, i + 2).map((m, k) => button(m, `pag:m:${i + k}`)));
-  }
-  rows.push([button("Otro (escribir)", "pag:mt"), button("Cancelar", "pag:x")]);
-  const text = [...heading(d), "¿Por qué medio?"].join("\n");
-  await save(ctx, "medio", { draft: d, msg: await show(ctx, text, rows, editId) });
+/** Por qué concepto: un botón de los frecuentes o escrito. */
+async function askConcept(ctx: Context, d: Draft, editId?: number): Promise<void> {
+  const text = [...heading(d), "¿Por qué concepto? Toca uno o escríbelo."].join("\n");
+  const rows: Keyboard = [CONCEPTS.map((c, i) => button(c, `pag:k:${i}`)), ...CANCEL];
+  await save(ctx, "concepto", { draft: d, msg: await show(ctx, text, rows, editId) });
 }
 
 // --- Trabajador nuevo ----------------------------------------------------------
-
-const newHeading = (w: NewWorker) => `<b>Trabajador nuevo: ${escapeHtml(w.nombre)}</b>`;
 
 /** Capítulos que se ofrecen para un trabajador nuevo. */
 const workerChapters = (rows: Row[]) => budgetChapters(rows).filter((c) => normalize(c) !== normalize(BEFORE_12M));
@@ -293,35 +246,19 @@ async function setNewName(ctx: Context, data: Data, text: string): Promise<void>
   if (existing) {
     return await pickWorker(ctx, existing.nombre, undefined, `${escapeHtml(existing.nombre)} ya estaba en la lista.`);
   }
-  const worker: NewWorker = { nombre: name[0].toUpperCase() + name.slice(1), semanal: 0, festivo: 0 };
-  const m = await ctx.reply(
-    [newHeading(worker), "¿Cuánto se le paga por semana? Escribe el valor. Por ejemplo: 300 mil."].join("\n"),
-    [[button("No cobra por semana", "pag:nw")], ...CANCEL],
-  );
-  await save(ctx, "nuevo_semanal", { worker, msg: m.message_id });
+  await askNewChapter(ctx, { nombre: name[0].toUpperCase() + name.slice(1) });
 }
 
-async function askNewHoliday(ctx: Context, worker: NewWorker): Promise<void> {
-  const m = await ctx.reply(
-    [
-      newHeading(worker),
-      `Por semana: ${formatPesos(worker.semanal)}.`,
-      "¿Y una semana con festivo? Escribe el valor o toca «Lo mismo».",
-    ].join("\n"),
-    [[button(`Lo mismo: ${formatPesos(worker.semanal)}`, "pag:nf")], ...CANCEL],
-  );
-  await save(ctx, "nuevo_festivo", { worker, msg: m.message_id });
-}
-
-async function askNewChapter(ctx: Context, worker: NewWorker, editId?: number): Promise<void> {
+async function askNewChapter(ctx: Context, worker: NewWorker): Promise<void> {
   const chapters = workerChapters((await readTabs(["Presupuesto"])).Presupuesto);
   const rows: Keyboard = chapters.map((c, i) => [button(short(c), `pag:nc:${i}`)]);
   rows.push([button("No cuenta en los 12 M", "pag:nc:no")], ...CANCEL);
-  const pay = worker.semanal
-    ? `Por semana: ${formatPesos(worker.semanal)}; con festivo: ${formatPesos(worker.festivo)}.`
-    : "Sin pago semanal.";
-  const text = [newHeading(worker), pay, "¿En qué capítulo del presupuesto va lo que se le pague?"].join("\n");
-  await save(ctx, "nuevo_capitulo", { worker, msg: await show(ctx, text, rows, editId) });
+  const text = [
+    `<b>Trabajador nuevo: ${escapeHtml(worker.nombre)}</b>`,
+    "¿En qué capítulo del presupuesto va lo que se le pague?",
+  ].join("\n");
+  const m = await ctx.reply(text, rows);
+  await save(ctx, "nuevo_capitulo", { worker, msg: m.message_id });
 }
 
 /** Guarda el trabajador en la pestaña Trabajadores y sigue con su pago. */
@@ -334,13 +271,7 @@ async function saveWorker(ctx: Context, data: Data, value: string, messageId: nu
   }
   if (!(await claimStep(ctx.chatId, ctx.userId, "nuevo_capitulo", "guardando"))) return;
   try {
-    await appendRow("Trabajadores", {
-      nombre: w.nombre,
-      pago_semanal: w.semanal || "",
-      pago_semana_festivo: w.semanal ? w.festivo : "",
-      capitulo: chapter,
-      cuenta_12M: value === "no" ? "no" : "sí",
-    });
+    await appendRow("Trabajadores", { nombre: w.nombre, capitulo: chapter, cuenta_12M: value === "no" ? "no" : "sí" });
   } catch (e) {
     await save(ctx, "nuevo_capitulo", data);
     throw e;
@@ -465,11 +396,8 @@ function fieldKeyboard(d: Draft, outside: boolean): Keyboard {
 /** Botones válidos en cada paso; «pag:x» (Cancelar) vale en todos. */
 const STEP_ACTIONS: Record<string, string[]> = {
   menu: ["w", "new", "rep"],
-  que: ["s", "ad", "oc", "menu"],
-  valor: ["rv"],
-  medio: ["m", "mt"],
-  nuevo_semanal: ["nw"],
-  nuevo_festivo: ["nf"],
+  valor: ["menu"],
+  concepto: ["k"],
   nuevo_capitulo: ["nc"],
   vista: ["ok", "c", "v", "f", "p", "cap"],
 };
@@ -508,47 +436,16 @@ export async function onButton(ctx: Context): Promise<void> {
       return await askNewName(ctx, messageId);
     case "rep":
       return await askRefill(ctx, messageId);
-    // Qué se paga
     case "menu":
       return await showMenu(ctx, messageId);
-    case "s": {
-      const monday = data.weeks?.[Number(value)];
-      const sheet = await readSheet();
-      const worker = findWorker(readWorkers(sheet.Trabajadores), d!.payee);
-      if (!monday || !worker) return;
-      const week = payWeek(monday, readConfig(sheet.Config));
-      Object.assign(d!, { concept: weeklyConcept(week), amount: weeklyAmount(worker, week) });
-      return await askMethod(ctx, d!, messageId);
-    }
-    case "ad":
-      d!.concept = "Adelanto";
-      return await askAmount(ctx, d!, messageId);
-    case "oc":
-      return await askConcept(ctx, d!, messageId);
-    case "rv": {
-      const sheet = await readSheet();
-      d!.amount = pettyCashToRefill(readConfig(sheet.Config), sheet.Gastos, sheet.Pagos);
-      return await askMethod(ctx, d!, messageId);
-    }
-    // Medio
-    case "m": {
-      const method = METHODS[Number(value)];
-      if (!method) return;
-      d!.method = method;
+    // Concepto frecuente
+    case "k": {
+      const concept = CONCEPTS[Number(value)];
+      if (!concept) return;
+      d!.concept = concept;
       return await showPreview(ctx, { draft: d }, messageId);
     }
-    case "mt": {
-      const text = [...heading(d!), ASK_FIELD.method!].join("\n");
-      await save(ctx, "medio_texto", { draft: d, msg: await show(ctx, text, CANCEL, messageId) });
-      return;
-    }
     // Trabajador nuevo
-    case "nw":
-      Object.assign(data.worker!, { semanal: 0, festivo: 0 });
-      return await askNewChapter(ctx, data.worker!, messageId);
-    case "nf":
-      data.worker!.festivo = data.worker!.semanal;
-      return await askNewChapter(ctx, data.worker!, messageId);
     case "nc":
       return await saveWorker(ctx, data, value, messageId);
     // Vista previa
@@ -633,8 +530,7 @@ export async function resume(ctx: Context, session: Session<Data>): Promise<void
   const step = session.paso;
   if (step === "menu" || step === "nota") return await freeText(ctx, data);
   if (step === "campo") return await setField(ctx, data, text);
-  const textSteps = ["concepto", "valor", "medio_texto", "nuevo_nombre", "nuevo_semanal", "nuevo_festivo"];
-  if (!textSteps.includes(step)) {
+  if (!["valor", "concepto", "nuevo_nombre"].includes(step)) {
     await ctx.reply(step === "vista" ? "Usa los botones de la vista previa." : "Usa los botones de arriba.");
     return;
   }
@@ -642,34 +538,23 @@ export async function resume(ctx: Context, session: Session<Data>): Promise<void
     await ctx.reply("Escríbelo en texto, por favor.");
     return;
   }
-  const d = data.draft;
   if (step === "nuevo_nombre") return await setNewName(ctx, data, text);
-  if (step === "concepto" || step === "medio_texto") {
+  const d = data.draft!;
+  if (step === "concepto") {
     await clearButtons(ctx, data);
-    if (step === "medio_texto") {
-      d!.method = text;
-      return await showPreview(ctx, { draft: d });
-    }
-    d!.concept = text;
-    return await askAmount(ctx, d!);
+    d.concept = text;
+    return await showPreview(ctx, { draft: d });
   }
   const n = parseAmount(text);
   if (n === null || n <= 0) {
-    await ctx.reply("No entendí el valor. Escribe por ejemplo 300.000 o 300 mil.");
+    await ctx.reply("No entendí el valor. Escribe por ejemplo 350.000 o 350 mil.");
     return;
   }
   await clearButtons(ctx, data);
-  if (step === "valor") {
-    d!.amount = n;
-    return await askMethod(ctx, d!);
-  }
-  const worker = data.worker!;
-  if (step === "nuevo_semanal") {
-    Object.assign(worker, { semanal: n, festivo: n });
-    return await askNewHoliday(ctx, worker);
-  }
-  worker.festivo = n;
-  await askNewChapter(ctx, worker);
+  d.amount = n;
+  // La reposición ya tiene concepto.
+  if (isPettyCash(d.payee)) return await showPreview(ctx, { draft: d });
+  await askConcept(ctx, d);
 }
 
 /** Pago escrito o dictado en el menú (o en el paso viejo «nota»): lo lee Gemini. */
